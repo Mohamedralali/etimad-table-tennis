@@ -272,7 +272,7 @@ const UI = {
     const code = ($('#joinCode').value || '').toUpperCase().trim();
     if (!/^[A-Z0-9]{5}$/.test(code)) { this.status('#joinStatus', 'Codes have 5 letters or numbers.', 'err'); return; }
     if (!Net.available()) { this.status('#joinStatus', 'Online play is unavailable in this browser.', 'err'); return; }
-    $('#btnJoin').disabled = true; $('#btnHost').disabled = true;
+    $('#btnJoin').disabled = true; $('#btnHost').disabled = true; $('#hostStatus').textContent = '';
     this.status('#joinStatus', '<span class="dot"></span>Connecting to ' + code + '…');
     Net.join(code, {
       onOpen: () => { Net.send({ t: 'hello', name: this.myName(), v: VERSION }); this.status('#joinStatus', 'Connected. Waiting for the host to start…', 'ok'); },
