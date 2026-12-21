@@ -26,19 +26,22 @@ function clampPad(side, x, d, serving) {
 
 // ---------------- input ----------------
 const Input = {
-  nx: 0, ny: -0.35, clicks: 0, keys: {},
+  nx: 0, ny: -0.35, clicks: 0, keys: {}, downAt: {},
   init(el) {
     const mv = e => { const r = el.getBoundingClientRect(); this.nx = ((e.clientX - r.left) / r.width) * 2 - 1; this.ny = -((e.clientY - r.top) / r.height) * 2 + 1; };
     el.addEventListener('pointermove', mv);
     el.addEventListener('pointerdown', e => { mv(e); this.clicks++; Sfx.init(); });
     window.addEventListener('keydown', e => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (!e.repeat) this.downAt[e.code] = performance.now();
       this.keys[e.code] = true;
+      if (e.code.startsWith('Arrow')) e.preventDefault();
       if (e.code === 'Space') { this.clicks++; e.preventDefault(); }
       if (e.code === 'Escape' || e.code === 'KeyP') UI.togglePause();
       if (e.code === 'KeyM') UI.toggleMute();
     });
     window.addEventListener('keyup', e => { this.keys[e.code] = false; });
+    window.addEventListener('blur', () => { this.keys = {}; });
   },
   click() { const c = this.clicks > 0; this.clicks = 0; return c; }
 };
@@ -91,6 +94,90 @@ class HumanCtrl {
   }
 }
 
+// Where (and when) side s can best meet the incoming ball, near the top of its bounce.
+function planIntercept(r, s, prefer) {
+  const chain = predictChain(r.seg, 5);
+  let bounceIdx = -1;
+  for (let i = 1; i < chain.length; i++) { const c = chain[i]; if (c.ev.type === 'table' && Math.sign(c.at[2]) === s) { bounceIdx = i; break; } if (c.ev.type !== 'table') break; }
+  if (bounceIdx < 0) return null; // going out or into the net: let it go
+  const ps = chain[bounceIdx].seg, nxt = chain[bounceIdx + 1];
+  const tEnd = nxt ? nxt.ev.t : ps.t0 + 1.2;
+  const P = [0, 0, 0], V = [0, 0, 0];
+  let best = null;
+  for (let dt = 0.03; dt < 1.1; dt += 0.015) {
+    const t = ps.t0 + dt; if (t >= tEnd - 0.02) break;
+    posAt(ps, t, P); velAt(ps, t, V);
+    const d = P[2] * s;
+    if (d < PAD_DMIN + 0.02 || d > PAD_DMAX - 0.02 || P[1] < TY - 0.08 || P[1] > TY + 0.85) continue;
+    const sc = Math.abs(V[1] + 0.25 * prefer) + 0.35 * Math.abs(d - 1.65);
+    if (!best || sc < best.sc) best = { sc, x: P[0], d, t };
+  }
+  return best;
+}
+
+// ---- two players, one keyboard (side camera: "up" on screen is -x, screen left is +z) ----
+const KEYSETS = {
+  1: { up: 'KeyW', down: 'KeyS', hit: 'KeyD', drop: 'KeyA', moveLbl: 'W S', hitLbl: 'D', dropLbl: 'A' },
+  '-1': { up: 'ArrowUp', down: 'ArrowDown', hit: 'ArrowLeft', drop: 'ArrowRight', moveLbl: '\u2191 \u2193', hitLbl: '\u2190', dropLbl: '\u2192' }
+};
+class KeyCtrl {
+  constructor(side) { this.side = side; this.kind = 'human'; this.k = KEYSETS[side]; this.vx = 0; this.planFor = -1; this.plan = null; this.seen = {}; this.pressT = 0; this.pressFor = -1; this.pressAfterBounce = false; }
+  pressed(code) { const t = Input.downAt[code] || 0; if (t === (this.seen[code] || 0)) return false; this.seen[code] = t; return true; }
+  update(dt, g) {
+    const s = this.side, p = g.pads[s], r = g.rally, K = Input.keys, k = this.k;
+    const serving = (r.state === 'hold' || r.state === 'toss') && r.server === s;
+    const dir = (K[k.down] ? 1 : 0) - (K[k.up] ? 1 : 0);
+    const hitP = this.pressed(k.hit), dropP = this.pressed(k.drop);
+    const incoming = r.state === 'live' && r.ruling && r.ruling.hitter === -s && !r.ruling.decided;
+    // ball about to arrive and paddle lined up: up/down now aim the shot instead of moving away from it
+    const set = incoming && this.plan && Math.abs(r.ball[2] - p.z) < 0.7 && Math.abs(this.plan.x - p.x) < REACH;
+    this.vx = lerp(this.vx, dir * (set ? 0.35 : 2.2), damp(dir ? 10 : 16, dt));
+    let tx = p.x + this.vx * dt, td = HL + 0.45;
+    if (incoming) {
+      if (this.planFor !== r.shotId) { this.planFor = r.shotId; this.plan = planIntercept(r, s, 1); this.pressFor = -1; }
+      // first tap per incoming ball counts for timing: after the bounce = PERFECT window
+      if (hitP && this.pressFor !== r.shotId) { this.pressFor = r.shotId; this.pressT = Input.downAt[k.hit]; this.pressAfterBounce = r.ruling.hitOK; }
+      if (this.plan) {
+        td = this.plan.d;
+        const dx = this.plan.x - tx;
+        if (Math.abs(dx) < 0.32) tx += dx * damp(4.5, dt); // gentle magnet when close
+      } else td = padDepth(p);
+    } else if (serving) td = HL + 0.25;
+    [tx, td] = clampPad(s, tx, td, serving);
+    if (r.state === 'toss' && r.server === s && p.lockX != null) tx = p.lockX;
+    const cd = padDepth(p), step = 3.2 * dt; // depth moves by itself
+    padPhysics(p, tx, s * (cd + clamp(td - cd, -step, step)), dt);
+    padFollowY(g, p, dt);
+    if ((hitP || dropP) && g.canServe(s)) {
+      g.requestServe(s, { kind: dropP ? 'short' : dir ? 'fast' : 'normal', x2: dir ? dir * 0.5 : clamp(-p.x * 0.6, -0.5, 0.5) });
+    }
+  }
+  shot(g, ball, bv) {
+    const s = this.side, p = g.pads[s], K = Input.keys, k = this.k, r = g.rally;
+    const age = this.pressFor === r.shotId ? (performance.now() - this.pressT) / 1000 : 99;
+    const perfect = this.pressAfterBounce && age <= 0.3;
+    const hard = perfect || !!K[k.hit], soft = !!K[k.drop] && !hard;
+    const dir = (K[k.down] ? 1 : 0) - (K[k.up] ? 1 : 0);
+    const h = ball[1] - TY;
+    let kind = 'drive';
+    const pw = perfect ? 1 : hard ? 0.72 : 0.38;
+    if (soft) kind = 'drop';
+    else if (hard && h > 0.27) kind = 'smash';
+    if (g.boost[s] >= 1 && hard) kind = 'boost';
+    let tx = dir ? dir * (perfect ? 0.66 : 0.52) * HW : clamp(-p.x * 0.4, -0.45, 0.45) + gauss() * 0.12;
+    let depth, T, top, err = (perfect ? 0.35 : 1) * (0.03 + 0.045 * pw);
+    if (kind === 'drop') { depth = 0.42 + rand(-0.04, 0.04); T = 0.66; top = 0; err *= 0.5; }
+    else if (kind === 'smash') { depth = 0.9 + 0.25 * pw; T = 0.4; top = 7; }
+    else if (kind === 'boost') { depth = 1.05; T = 0.33; top = 8; tx = clamp(tx, -0.55, 0.55); err = 0.01; }
+    else { depth = 0.55 + 0.6 * pw; T = lerp(0.68, 0.44, pw); top = 1.5 + 4.5 * pw; }
+    if (perfect && kind !== 'drop') T *= 0.92;
+    depth += gauss() * err; tx += gauss() * err;
+    const o = clamp(s * (ball[0] - p.x) / REACH, -1, 1);
+    // aimed shots curve away from the opponent after the bounce
+    return { kind, perfect, edge: Math.abs(o) > 0.9, tx: clamp(tx, -1.0, 1.0), depth, T, top, ax: dir * (kind === 'drop' ? 0.3 : 0.9), power: pw };
+  }
+}
+
 class AICtrl {
   constructor(side, level, style) {
     this.side = side; this.kind = 'ai'; this.setLevel(level); this.style = style || 'all';
@@ -132,25 +219,9 @@ class AICtrl {
     padFollowY(g, p, dt);
   }
   makePlan(r) {
-    const s = this.side, chain = predictChain(r.seg, 5);
-    let bounceIdx = -1;
-    for (let i = 1; i < chain.length; i++) { const c = chain[i]; if (c.ev.type === 'table' && Math.sign(c.at[2]) === s) { bounceIdx = i; break; } if (c.ev.type !== 'table') break; }
-    if (bounceIdx < 0) return null; // going out or into the net: let it go
-    const ps = chain[bounceIdx].seg, nxt = chain[bounceIdx + 1];
-    const tEnd = nxt ? nxt.ev.t : ps.t0 + 1.2;
-    const P = [0, 0, 0], V = [0, 0, 0];
-    let best = null;
-    const prefer = this.style === 'power' ? 0.85 : this.style === 'spin' ? 1.1 : 1.0;
-    for (let dt = 0.03; dt < 1.1; dt += 0.015) {
-      const t = ps.t0 + dt; if (t >= tEnd - 0.02) break;
-      posAt(ps, t, P); velAt(ps, t, V);
-      const d = P[2] * s;
-      if (d < PAD_DMIN + 0.02 || d > PAD_DMAX - 0.02 || P[1] < TY - 0.08 || P[1] > TY + 0.85) continue;
-      const sc = Math.abs(V[1] + 0.25 * prefer) + 0.35 * Math.abs(d - 1.65);
-      if (!best || sc < best.sc) best = { sc, x: P[0], d, t };
-    }
+    const best = planIntercept(r, this.side, this.style === 'power' ? 0.85 : this.style === 'spin' ? 1.1 : 1.0);
     if (!best) return null;
-    best.x += s * rand(-0.07, 0.07);
+    best.x += this.side * rand(-0.07, 0.07);
     return best;
   }
   shot(g, ball, bv) {
@@ -350,7 +421,7 @@ const LEVELS = { rookie: { name: 'ROOKIE', lvl: 0.2, color: 0x3fa9f5 }, pro: { n
 const Game = {
   mode: 'attract', phase: 'menu', ctrl: {}, pads: { 1: makePad(1), '-1': makePad(-1) }, rally: null, match: null,
   names: { 1: 'ETIMAD', '-1': 'IDEX' }, localSide: 1, online: false, isHost: true, boost: { 1: 0, '-1': 0 },
-  timers: [], clock: 0, rallyHits: 0, pendingServe: null, serveReadyAt: 0, stats: null, booth: null, tourStage: -1,
+  timers: [], clock: 0, rallyHits: 0, versus: false, pendingServe: null, serveReadyAt: 0, stats: null, booth: null, tourStage: -1,
   ms: null, sinceReplay: 9, timeScale: 1, slowT: 0, sendT: 0, lastMs: null, fmt: { pts: 11, bestOf: 1 },
   init() { this.rally = new Rally(this); this.startAttract(); },
   after(sec, fn) { this.timers.push({ t: this.clock + sec, fn }); },
@@ -361,7 +432,7 @@ const Game = {
   newStats() { const z = () => ({ shots: 0, winners: 0, smashes: 0, perfects: 0, aces: 0, errors: 0, boosts: 0, top: 0 }); return { 1: z(), '-1': z(), longest: 0 }; },
 
   startAttract() {
-    this.clearTimers(); Replay.stop(); this.mode = 'attract'; this.online = false; this.phase = 'play';
+    this.clearTimers(); Replay.stop(); this.mode = 'attract'; this.online = false; this.versus = false; this.phase = 'play';
     this.ctrl = { 1: new AICtrl(1, 0.8), '-1': new AICtrl(-1, 0.8) };
     this.names = { 1: 'ETIMAD', '-1': 'IDEX' };
     View.setAvatarColor(1, 0x3fa9f5); View.setAvatarColor(-1, BRAND.orange);
@@ -375,10 +446,16 @@ const Game = {
     this.clearTimers(); Replay.stop(); Replay.buf = [];
     this.mode = opts.mode; this.online = !!opts.online; this.isHost = opts.isHost !== false;
     this.localSide = opts.localSide || 1; const me = this.localSide, them = -me;
+    this.versus = opts.mode === 'local';
     this.ctrl = {};
-    this.ctrl[me] = window.__ettt_autopilot ? new AICtrl(me, 0.85) : new HumanCtrl(me);
-    this.ctrl[them] = this.online ? new RemoteCtrl(them) : new AICtrl(them, opts.level, opts.style);
-    this.names = {}; this.names[me] = (opts.myName || settings.name || 'Player').toUpperCase(); this.names[them] = (opts.oppName || 'ETIMAD AI').toUpperCase();
+    if (this.versus) {
+      this.ctrl[1] = new KeyCtrl(1); this.ctrl[-1] = new KeyCtrl(-1);
+      this.names = { 1: (opts.p1 || 'PLAYER 1').toUpperCase(), '-1': (opts.p2 || 'PLAYER 2').toUpperCase() };
+    } else {
+      this.ctrl[me] = window.__ettt_autopilot ? new AICtrl(me, 0.85) : new HumanCtrl(me);
+      this.ctrl[them] = this.online ? new RemoteCtrl(them) : new AICtrl(them, opts.level, opts.style);
+      this.names = {}; this.names[me] = (opts.myName || settings.name || 'Player').toUpperCase(); this.names[them] = (opts.oppName || 'ETIMAD AI').toUpperCase();
+    }
     View.setAvatarColor(me, 0x3fa9f5); View.setAvatarColor(them, opts.oppColor || BRAND.orange);
     this.fmt = opts.fmt;
     this.match = new Match(opts.fmt, opts.first || (Math.random() < 0.5 ? 1 : -1));
@@ -388,7 +465,7 @@ const Game = {
     this.tourStage = opts.mode === 'tour' ? opts.stage : -1;
     this.resetPads(); this.rally.reset();
     this.phase = 'intro';
-    View.setCam('player', me, true);
+    this.homeCam();
     UI.enterMatch(opts);
     this.updateBoards(this.ms);
     this.after(2.4, () => {
@@ -399,6 +476,8 @@ const Game = {
       UI.serveHint();
     });
   },
+  homeCam() { if (this.versus) View.setCam('side', 1, true); else View.setCam('player', this.localSide, true); },
+  refreshBoost() { UI.boost(this.boost[this.localSide], this.versus ? 1 : 0); if (this.versus) UI.boost(this.boost[-1], -1); },
   // ---- serving ----
   requestServe(side, o) {
     if (!this.canServe(side)) return;
@@ -464,12 +543,12 @@ const Game = {
     else if (sh.kind === 'smash') View.shake(0.025);
     if (this.mode !== 'attract') {
       UI.rally(this.rallyHits); UI.speed(spd, sh.kind, tg);
-      if (side === this.localSide) {
-        for (const t of tg) UI.pop(t === 'perfect' ? 'PERFECT' : t === 'boost' ? 'BOOST!!' : t === 'smash' ? 'SMASH!' : t === 'drop' ? 'DROP SHOT' : t === 'edge' ? 'EDGE' : t.toUpperCase(), t);
+      if (side === this.localSide || this.versus) {
+        for (const t of tg) UI.pop(t === 'perfect' ? 'PERFECT' : t === 'boost' ? 'BOOST!!' : t === 'smash' ? 'SMASH!' : t === 'drop' ? 'DROP SHOT' : t === 'edge' ? 'EDGE' : t.toUpperCase(), t, this.versus ? side : 0);
         if (this.booth && !sh.serve) { this.booth.score += 10 * this.booth.mult + (tg.includes('perfect') ? 5 : 0) + (sh.kind === 'smash' ? 15 : 0) + (sh.kind === 'boost' ? 25 : 0); this.booth.mult = 1 + Math.floor(this.rallyHits / 6); UI.boothHud(this.booth); }
       }
-      UI.boost(this.boost[this.localSide]);
-      if (this.boost[this.localSide] >= 1 && side === this.localSide && sh.kind !== 'boost') UI.pop('BOOST READY', 'boost');
+      this.refreshBoost();
+      if (this.boost[side] >= 1 && (side === this.localSide || this.versus) && sh.kind !== 'boost') UI.pop('BOOST READY', 'boost', this.versus ? side : 0);
     }
   },
   // ---- points ----
@@ -499,7 +578,8 @@ const Game = {
     if (L.reason === 'ace') st[w].aces++;
     if (L.reason === 'ace' || L.reason === 'winner') st[w].winners++; else st[-w].errors++;
     // headline
-    let main = iWon ? 'POINT' : 'POINT ' + wName, sub = '';
+    const vs = this.versus;
+    let main = iWon || vs ? 'POINT' : 'POINT ' + wName, sub = '';
     const k = L.info && L.info.kind, byWinner = L.info && L.info.hitter === w;
     if (L.reason === 'ace') main = 'ACE!';
     else if (byWinner && k === 'boost') main = 'BOOST WINNER!';
@@ -507,16 +587,16 @@ const Game = {
     sub = { net: 'Into the net', out: 'Out', fault: 'Service fault', own: 'Hit own side', winner: 'Unreturned', ace: 'Unreturnable serve' }[L.reason] || '';
     const rallyN = (L.info && L.info.rally) || 0;
     if (rallyN >= 6) sub += ` · ${rallyN}-shot rally`;
-    UI.banner(iWon ? 'YOU WIN THE POINT' : wName + ' WINS THE POINT', main, sub, iWon ? 'win' : 'lose', 1500);
-    Sfx.cheer(iWon ? 0.6 + Math.min(rallyN, 12) * 0.05 + (k === 'boost' || k === 'smash' ? 0.3 : 0) : 0.35);
-    if (iWon) Sfx.jingle(true); else Sfx.groan();
+    UI.banner(iWon && !vs ? 'YOU WIN THE POINT' : wName + ' WINS THE POINT', main, sub, iWon || vs ? 'win' : 'lose', 1500);
+    Sfx.cheer(iWon || vs ? 0.6 + Math.min(rallyN, 12) * 0.05 + (k === 'boost' || k === 'smash' ? 0.3 : 0) : 0.35);
+    if (iWon || vs) Sfx.jingle(true); else Sfx.groan();
     View.cheer = Math.min(1.5, 0.5 + rallyN * 0.06 + (k === 'smash' || k === 'boost' ? 0.5 : 0));
     // commentary
     if (L.reason === 'ace') Voice.say('ace'); else if (byWinner && k === 'smash') Voice.say('smash'); else if (rallyN >= 8) Voice.say('rally');
     else if (L.reason === 'net') Voice.say('net'); else if (L.reason === 'out') Voice.say('out'); else Voice.say('winner');
     if (L.reason === 'ace' || (byWinner && (k === 'smash' || k === 'boost'))) View.flashJumbo(L.reason === 'ace' ? 'ACE!' : k === 'boost' ? 'BOOST!' : 'SMASH!');
     if (L.reason === 'winner' || L.reason === 'ace') this.boost[w] = Math.min(1, this.boost[w] + 0.2);
-    UI.boost(this.boost[me]);
+    this.refreshBoost();
     this.updateBoards(ms);
     // booth challenge scoring
     let boothOver = false;
@@ -531,11 +611,11 @@ const Game = {
     let delay = 1.7;
     if (ms.over || boothOver) {
       delay = 3.0;
-      if ((ms.over && ms.winner === me) || boothOver) this.confetti(6);
-      this.after(1.3, () => { UI.banner(ms.over ? 'MATCH OVER' : 'GAME OVER', (boothOver ? 'FINAL SCORE ' + this.booth.score : this.names[ms.winner] + ' WINS'), '', ms.winner === me || boothOver ? 'win' : 'lose', 2400); Voice.say('match', { n: this.names[ms.winner] || '' }, true); Sfx.cheer(1.4); View.cheer = 1.5; });
+      if ((ms.over && (ms.winner === me || vs)) || boothOver) this.confetti(6);
+      this.after(1.3, () => { UI.banner(ms.over ? 'MATCH OVER' : 'GAME OVER', (boothOver ? 'FINAL SCORE ' + this.booth.score : this.names[ms.winner] + ' WINS'), '', ms.winner === me || boothOver || vs ? 'win' : 'lose', 2400); Voice.say('match', { n: this.names[ms.winner] || '' }, true); Sfx.cheer(1.4); View.cheer = 1.5; });
     } else if (L.gameEnd) {
       delay = 3.1;
-      this.after(1.4, () => { UI.banner('GAME ' + (ms.gameNo - 1), this.names[L.gameEnd.winner] + ' TAKES IT', L.gameEnd.score.join(' – '), L.gameEnd.winner === me ? 'win' : 'lose', 1700); Voice.say('game', { n: this.names[L.gameEnd.winner] }, true); });
+      this.after(1.4, () => { UI.banner('GAME ' + (ms.gameNo - 1), this.names[L.gameEnd.winner] + ' TAKES IT', L.gameEnd.score.join(' – '), L.gameEnd.winner === me || vs ? 'win' : 'lose', 1700); Voice.say('game', { n: this.names[L.gameEnd.winner] }, true); });
     } else {
       const f = ms.flags;
       this.after(1.5, () => {
@@ -558,7 +638,7 @@ const Game = {
       const tEnd = r.now;
       this.after(1.6, () => {
         if (this.phase !== 'pointEnd' || this.ms !== ms) return;
-        const ok = Replay.start(tEnd - 3.4, tEnd + 0.25, () => { UI.replay(false); View.setCam('player', this.localSide, true); if (this.ms === ms && this.phase === 'pointEnd') this.after(0.5, next); });
+        const ok = Replay.start(tEnd - 3.4, tEnd + 0.25, () => { UI.replay(false); this.homeCam(); if (this.ms === ms && this.phase === 'pointEnd') this.after(0.5, next); });
         if (ok) { UI.replay(true); View.setCam('replay'); } else this.after(0.1, next);
       });
     } else { this.sinceReplay++; this.after(delay, next); }
@@ -570,12 +650,12 @@ const Game = {
   updateBoards(ms) {
     const me = this.localSide, them = -me;
     UI.score(ms, this.names, me);
-    View.setJumbo({ a: this.names[1], b: this.names[-1], sa: ms.score[0], sb: ms.score[1], ga: ms.games[0], gb: ms.games[1], sub: this.mode === 'tour' ? 'WORLD TOUR · ' + OPPONENTS[this.tourStage].title.toUpperCase() : this.online ? 'ONLINE MATCH' : this.mode === 'booth' ? 'BOOTH CHALLENGE' : 'TABLE TENNIS TOUR' });
+    View.setJumbo({ a: this.names[1], b: this.names[-1], sa: ms.score[0], sb: ms.score[1], ga: ms.games[0], gb: ms.games[1], sub: this.mode === 'tour' ? 'WORLD TOUR · ' + OPPONENTS[this.tourStage].title.toUpperCase() : this.online ? 'ONLINE MATCH' : this.mode === 'booth' ? 'BOOTH CHALLENGE' : this.versus ? 'HEAD TO HEAD' : 'TABLE TENNIS TOUR' });
   },
   resultData(ms, boothOver) {
     return { mode: this.mode, ms, names: this.names, me: this.localSide, stats: this.stats, booth: this.booth, boothOver, stage: this.tourStage, online: this.online };
   },
-  quitToMenu() { this.clearTimers(); Replay.stop(); if (this.online) Net.close(); this.online = false; this.startAttract(); },
+  quitToMenu() { this.clearTimers(); Replay.stop(); if (this.online) Net.close(); this.online = false; this.versus = false; this.startAttract(); },
   // ---- frame ----
   update(rawDt) {
     if (UI.paused && !this.online) { View.update(0, this.viewState()); return; }
@@ -605,7 +685,8 @@ const Game = {
       return { ball: f.b, ballVisible: f.v, boost: f.boost, speedy: true, trail: true, marker: null, pads: { 1: f.pads[1], '-1': f.pads[-1] }, showAvatars: true };
     }
     const me = this.localSide;
-    const showMarker = settings.markers && r.marker && this.mode !== 'attract' && r.ruling && r.ruling.hitter === -me && this.ctrl[me] && this.ctrl[me].kind === 'human';
+    const rc = r.ruling && this.ctrl[-r.ruling.hitter];
+    const showMarker = settings.markers && r.marker && this.mode !== 'attract' && rc && rc.kind === 'human' && (this.versus || r.ruling.hitter === -me);
     return { ball: r.disp, ballVisible: r.visible(), boost: r.boost, speedy: r.kind === 'smash', trail: r.state === 'live' || r.state === 'dead', marker: showMarker ? r.marker : null, pads: this.pads, showAvatars: true };
   }
 };

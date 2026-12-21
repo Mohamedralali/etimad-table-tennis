@@ -2,7 +2,7 @@
 //  UI: menus, HUD, online lobby, results, leaderboard
 // ============================================================
 const UI = {
-  paused: false, lvl: 'pro', len: '11x1', onLen: '11x1', lastOpts: null, rematch: { me: false, them: false }, guestName: '', hostName: '', popN: 0,
+  paused: false, lvl: 'pro', len: '11x1', onLen: '11x1', locLen: '7x1', lastOpts: null, rematch: { me: false, them: false }, guestName: '', hostName: '', popN: 0,
   init() {
     $$('[data-go]').forEach(b => b.addEventListener('click', () => { Sfx.init(); Sfx.ui(); this.go(b.dataset.go); }));
     // quick match
@@ -11,6 +11,15 @@ const UI = {
     $('#btnQuickGo').addEventListener('click', () => {
       const L = LEVELS[this.lvl], [pts, bo] = this.len.split('x').map(Number);
       this.play({ mode: 'quick', level: L.lvl, oppName: 'Etimad AI · ' + L.name, oppColor: L.color, fmt: { pts, bestOf: bo } });
+    });
+    // two players, one laptop
+    $$('#locLen .chip').forEach(b => b.addEventListener('click', () => { this.locLen = b.dataset.len; this.press('#locLen .chip', b); Sfx.ui(); }));
+    $('#btnLocalGo').addEventListener('click', () => {
+      const typed = sel => ($(sel).value || '').trim().toUpperCase().slice(0, 12);
+      store.set('local', { p1: typed('#lp1'), p2: typed('#lp2') });
+      const p1 = typed('#lp1') || 'PLAYER 1', p2 = typed('#lp2') || 'PLAYER 2';
+      const [pts, bo] = this.locLen.split('x').map(Number);
+      this.play({ mode: 'local', p1, p2, oppColor: BRAND.orange, fmt: { pts, bestOf: bo } });
     });
     // tour
     $('#btnTourReset').addEventListener('click', () => { store.set('tour', 0); this.renderTour(); });
@@ -77,14 +86,15 @@ const UI = {
   },
   show(id) { $$('.screen').forEach(s => s.classList.toggle('on', s.id === id)); },
   go(name) {
-    const map = { title: 'scrTitle', quick: 'scrQuick', online: 'scrOnline', tour: 'scrTour', booth: 'scrBooth', settings: 'scrSettings', howto: 'scrHow' };
+    const map = { title: 'scrTitle', quick: 'scrQuick', local: 'scrLocal', online: 'scrOnline', tour: 'scrTour', booth: 'scrBooth', settings: 'scrSettings', howto: 'scrHow' };
     if (name === 'tour') this.renderTour();
     if (name === 'title' || name === 'booth') this.renderBoards();
     if (name === 'booth') $('#boothName').value = this.boothName || (settings.name !== 'Player' ? settings.name : '');
     if (name === 'online') { $('#onName').value = settings.name; }
+    if (name === 'local') { const L = store.get('local', {}); $('#lp1').value = L.p1 || (settings.name !== 'Player' ? settings.name.toUpperCase() : ''); $('#lp2').value = L.p2 || ''; }
     this.show(map[name] || 'scrTitle');
   },
-  toMenu() { this.paused = false; $('#hud').hidden = true; Game.quitToMenu(); this.resetLobby(); this.go('title'); },
+  toMenu() { this.paused = false; $('#hud').hidden = true; document.body.classList.remove('versus'); Game.quitToMenu(); this.resetLobby(); this.go('title'); },
   play(opts) {
     Sfx.init(); this.lastOpts = opts; this.paused = false;
     Game.start(Object.assign({ localSide: 1 }, opts));
@@ -92,14 +102,16 @@ const UI = {
   // ---------- match HUD ----------
   enterMatch(opts) {
     this.show(null); $('#hud').hidden = false; this.paused = false;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // keys must reach the game, not a menu button
+    const vs = opts.mode === 'local'; document.body.classList.toggle('versus', vs);
     $('#boothBox').hidden = opts.mode !== 'booth'; $('#rallyBox').hidden = opts.mode === 'booth';
-    $('#netBox').hidden = !opts.online; $('#banner').classList.remove('on'); $('#pops').innerHTML = '';
-    this.speed(null); this.rally(0); this.boost(0);
+    $('#netBox').hidden = !opts.online; $('#banner').classList.remove('on'); $('#pops').innerHTML = $('#popsL').innerHTML = $('#popsR').innerHTML = '';
+    this.speed(null); this.rally(0); this.boost(0, vs ? 1 : 0); if (vs) this.boost(0, -1);
     if (Game.booth) this.boothHud(Game.booth);
     const me = Game.localSide;
     const av = (n, c, sub) => `<div class="av" style="--c:#${c.toString(16).padStart(6, '0')}">${n.slice(0, 1)}</div><b>${this.esc(n)}</b><span>${this.esc(sub)}</span>`;
-    const oppSub = opts.mode === 'tour' ? OPPONENTS[opts.stage].title + ' · ' + OPPONENTS[opts.stage].city : opts.online ? 'Online opponent' : opts.mode === 'booth' ? 'Booth boss' : 'Etimad AI';
-    $('#vsL').innerHTML = av(Game.names[me], 0x3fa9f5, opts.online ? 'You' : 'Challenger');
+    const oppSub = vs ? 'Player 2 · \u2191 \u2193 \u2190 \u2192' : opts.mode === 'tour' ? OPPONENTS[opts.stage].title + ' · ' + OPPONENTS[opts.stage].city : opts.online ? 'Online opponent' : opts.mode === 'booth' ? 'Booth boss' : 'Etimad AI';
+    $('#vsL').innerHTML = av(Game.names[me], 0x3fa9f5, vs ? 'Player 1 · W S D A' : opts.online ? 'You' : 'Challenger');
     $('#vsR').innerHTML = av(Game.names[-me], opts.oppColor || BRAND.orange, oppSub);
     $('#vs').classList.add('on');
     this.hint('');
@@ -111,7 +123,7 @@ const UI = {
     const sa = ms.score[idx(me)], sb = ms.score[idx(-me)];
     for (const [el, s] of rows) {
       const pts = ms.score[idx(s)];
-      el.querySelector('.nm').innerHTML = this.esc(names[s]) + (s === me ? '<small>YOU</small>' : '');
+      el.querySelector('.nm').innerHTML = this.esc(names[s]) + (Game.versus ? '<small>P' + (s === 1 ? 1 : 2) + '</small>' : s === me ? '<small>YOU</small>' : '');
       el.querySelector('.gm').textContent = ms.games[idx(s)];
       el.querySelector('.pt').textContent = pts;
       el.classList.toggle('serving', ms.server === s && !ms.over);
@@ -125,15 +137,16 @@ const UI = {
     $('#speedN').textContent = kmh == null ? '–' : Math.round(kmh);
     $('#speedTag').textContent = kind === 'boost' ? 'BOOST' : kind === 'smash' ? 'SMASH' : kind === 'serve' ? 'SERVE' : kind === 'drop' ? 'DROP' : '';
   },
-  pop(text, cls) {
-    const box = $('#pops'); if (box.children.length > 2) box.firstChild.remove();
+  pop(text, cls, side) {
+    const box = $(side === 1 ? '#popsL' : side === -1 ? '#popsR' : '#pops'); if (box.children.length > 2) box.firstChild.remove();
     const d = document.createElement('div'); d.className = 'pop ' + (cls || ''); d.textContent = text; box.appendChild(d);
     setTimeout(() => d.remove(), 1150);
   },
-  boost(v) {
-    $('#boostFill').style.width = Math.round(clamp(v, 0, 1) * 100) + '%';
-    const ready = v >= 1; $('#boostBox').classList.toggle('ready', ready);
-    $('#boostLbl').textContent = ready ? 'BOOST READY · NEXT HIT' : 'BOOST';
+  boost(v, side) {
+    const n = side === -1 ? '2' : '', ready = v >= 1;
+    $('#boostFill' + n).style.width = Math.round(clamp(v, 0, 1) * 100) + '%';
+    $('#boostBox' + n).classList.toggle('ready', ready);
+    $('#boostLbl' + n).textContent = side ? (side === 1 ? 'P1 ' : 'P2 ') + (ready ? 'BOOST READY' : 'BOOST') : ready ? 'BOOST READY · NEXT HIT' : 'BOOST';
   },
   flash() { const f = $('#flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); },
   boothHud(B) {
@@ -149,7 +162,8 @@ const UI = {
   },
   hint(t) { const h = $('#hint'); if (t) h.textContent = t; h.classList.toggle('on', !!t); },
   serveHint() {
-    const s = Game.rally.server, me = Game.localSide;
+    const s = Game.rally.server, me = Game.localSide, c = Game.ctrl[s];
+    if (Game.versus && c && c.k) { this.hint(Game.names[s] + ' serves · press ' + c.k.hitLbl + ' (' + c.k.dropLbl + ' for a short serve)'); return; }
     if (s === me && Game.ctrl[me] && Game.ctrl[me].kind === 'human') this.hint(this.servedOnce ? 'Your serve · click' : 'Your serve · click or press Space · flick up for a fast serve');
     else this.hint(Game.names[s] + ' to serve');
   },
@@ -174,7 +188,8 @@ const UI = {
   results(d) {
     this.hint(''); $('#hud').hidden = true;
     const me = d.me, them = -me, ms = d.ms;
-    const won = d.mode === 'booth' ? null : ms.winner === me;
+    const versus = d.mode === 'local';
+    const won = d.mode === 'booth' ? null : versus ? true : ms.winner === me;
     const top = $('#resTop'), body = $('#resBody'), btns = $('#resBtns');
     $('#resStatus').textContent = '';
     btns.innerHTML = '';
@@ -195,7 +210,8 @@ const UI = {
       b('Menu', 'ghost', () => this.toMenu());
     } else {
       const games = ms.history.map(h => me === 1 ? h[0] + '–' + h[1] : h[1] + '–' + h[0]).join('  ·  ');
-      let title = won ? 'YOU WIN' : 'YOU LOSE', kicker = d.online ? 'Online match' : d.mode === 'tour' ? 'World tour · ' + OPPONENTS[d.stage].title : 'Quick match';
+      let title = versus ? d.names[ms.winner] + ' WINS' : won ? 'YOU WIN' : 'YOU LOSE', kicker = versus ? '2 players · one laptop' : d.online ? 'Online match' : d.mode === 'tour' ? 'World tour · ' + OPPONENTS[d.stage].title : 'Quick match';
+      if (versus) Game.confetti(6);
       let extra = '';
       View.setCam('attract', 1, true);
       if (d.mode === 'tour' && won) {
@@ -203,7 +219,7 @@ const UI = {
         if (d.stage === OPPONENTS.length - 1) { title = 'CHAMPION'; extra = '<div class="trophy">🏆</div>'; View.setCam('trophy', 1, true); Game.confetti(10); }
       }
       top.className = 'resTop' + (won ? ' win' : '');
-      top.innerHTML = `${extra}<div class="kicker">${this.esc(kicker)}</div><h2>${title}</h2><div class="resScore">${this.esc(games)}</div>`;
+      top.innerHTML = `${extra}<div class="kicker">${this.esc(kicker)}</div><h2>${this.esc(title)}</h2><div class="resScore">${this.esc(games)}</div>`;
       body.innerHTML = tbl;
       if (d.online) {
         this.rematch = { me: false, them: false };

@@ -7,6 +7,7 @@ A 3D table tennis game in a single HTML file, made for the Etimad booth at IDEX.
 ## Modes
 - **Quick match** against the Etimad AI (Rookie, Pro, Legend)
 - **Play online** 1 vs 1 between two laptops: one creates a match and shares the code or invite link, the other joins
+- **2 players, one laptop**: head to head on one keyboard, no internet needed (works inside Citrix). Player 1: W/S move, D hit, A drop. Player 2: ↑/↓ move, ← hit, → drop
 - **World tour**: five rivals to the grand final
 - **Booth challenge**: 3 lives, leaderboard saved on the laptop
 

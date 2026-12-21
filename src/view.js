@@ -480,6 +480,11 @@ const View = {
       const b = S.ball;
       this.replayLook.lerp(new THREE.Vector3(clamp(b[0] * 0.6, -0.8, 0.8), clamp(b[1] * 0.7 + TY * 0.3, TY, TY + 0.6), clamp(b[2] * 0.85, -2.2, 2.2)), damp(6, dt));
       pos.set(3.2, 1.7, clamp(b[2] * 0.45, -1.4, 1.4)); look.copy(this.replayLook);
+    } else if (this.camMode === 'side') {
+      // two players, one screen: broadcast view from the side, player 1 on the left
+      this.followZ = lerp(this.followZ || 0, clamp(S.ball[2], -1.4, 1.4) * 0.22, damp(1.6, dt));
+      const wide = this.cam.aspect < 1.5 ? 1.18 : 1;
+      pos.set(2.78 * wide, 3.6 * wide, this.followZ); look.set(-0.25, TY - 0.05, this.followZ * 0.5);
     } else if (this.camMode === 'trophy') {
       const a = this.time * 0.25; pos.set(Math.sin(a) * 3.6, 1.7, Math.cos(a) * 3.6); look.set(0, TY + 0.3, 0);
     } else if (this.showcase) {

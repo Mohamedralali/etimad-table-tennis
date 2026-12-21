@@ -134,8 +134,8 @@ table.st td.hi{color:var(--ac2);font-weight:700}
 .sbr .gm{font-weight:700;font-size:16px;color:var(--mu);background:rgba(7,16,31,.7);border-radius:6px;padding:0 8px;min-width:26px;text-align:center}
 .sbr .pt{font-weight:700;font-size:30px;text-align:right;line-height:1}
 .sbr.lead .pt{color:var(--ac)}
-#sbMeta{font:600 12px var(--bd);color:var(--mu);letter-spacing:.12em;text-transform:uppercase;padding:2px 4px}
-#rallyBox{position:absolute;top:150px;left:18px;display:flex;align-items:baseline;gap:10px;opacity:0;transition:opacity .3s}
+#sbMeta{font:600 12px var(--bd);color:var(--mu);letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;background:rgba(7,16,31,.66);border-radius:6px;justify-self:start}
+#rallyBox{position:absolute;top:150px;left:18px;display:flex;align-items:baseline;gap:10px;opacity:0;transition:opacity .3s;background:rgba(7,16,31,.66);padding:4px 12px;border-radius:8px}
 #rallyBox.on{opacity:1}
 #rallyBox span{font-size:13px;letter-spacing:.3em;color:var(--mu)}
 #rallyBox b{font-size:40px;line-height:1;color:var(--ac2)}
@@ -156,10 +156,30 @@ table.st td.hi{color:var(--ac2);font-weight:700}
 #banner.win .m{color:var(--ac)}
 #banner .s{font:600 17px var(--bd);color:var(--ink);opacity:.85;margin-top:6px}
 #banner::before{content:"";position:absolute;inset:-26px 0;background:linear-gradient(90deg,transparent,rgba(7,16,31,.7) 20%,rgba(7,16,31,.7) 80%,transparent);z-index:-1}
-#boostBox{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(320px,60vw);height:16px;border-radius:999px;background:rgba(7,16,31,.75);border:1px solid var(--ln);overflow:hidden}
-#boostFill{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#ff7a2a,#ffd27a);transition:width .3s}
-#boostBox span{position:relative;display:block;text-align:center;font-size:12px;letter-spacing:.35em;line-height:16px;color:#fff;text-shadow:0 1px 3px #000}
-#boostBox.ready{box-shadow:0 0 22px rgba(255,122,42,.9);animation:pulse .6s infinite}
+#boostBox,#boostBox2{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(320px,60vw);height:16px;border-radius:999px;background:rgba(7,16,31,.75);border:1px solid var(--ln);overflow:hidden}
+#boostFill,#boostFill2{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#ff7a2a,#ffd27a);transition:width .3s}
+#boostBox span,#boostBox2 span{position:relative;display:block;text-align:center;font-size:12px;letter-spacing:.35em;line-height:16px;color:#fff;text-shadow:0 1px 3px #000}
+#boostBox.ready,#boostBox2.ready{box-shadow:0 0 22px rgba(255,122,42,.9);animation:pulse .6s infinite}
+/* two players, one laptop */
+#boostBox2,#popsL,#popsR,#vsKeys{display:none}
+body.versus #boostBox,body.versus #boostBox2{display:block;width:min(260px,34vw)}
+body.versus #boostBox{left:25%}body.versus #boostBox2{left:75%}
+#popsL,#popsR{position:absolute;top:30%;transform:translateX(-50%);justify-items:center;gap:6px}
+#popsL{left:25%}#popsR{left:75%}
+body.versus #popsL,body.versus #popsR{display:grid}
+body.versus .pop{font-size:32px}
+body.versus #vsKeys{display:block}
+#vsKeys div{position:absolute;bottom:46px;transform:translateX(-50%);font:600 13px var(--bd);color:var(--mu);white-space:nowrap;background:rgba(7,16,31,.6);padding:3px 10px;border-radius:999px}
+#vsKeys div:first-child{left:25%}#vsKeys div:last-child{left:75%}
+#vsKeys b{font:700 13px var(--hd);letter-spacing:.12em;margin-right:6px}
+#vsKeys div:first-child b{color:#3fa9f5}#vsKeys div:last-child b{color:var(--ac)}
+body.versus #hint{bottom:84px}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;border:1px solid var(--ln);border-bottom-width:3px;border-radius:8px;background:#0d1b33;font:700 17px var(--hd);color:var(--ink);margin-right:4px}
+.keys{display:grid;gap:8px;margin-top:12px}
+.keys div{display:flex;align-items:center;gap:2px}
+.keys span{color:var(--mu);font-size:14px;margin-left:8px}
+.kp h3 b{color:var(--c)}
+.duo .btn{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
 #hint{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);font:600 17px var(--bd);color:var(--ink);background:rgba(7,16,31,.72);border:1px solid var(--ln);padding:8px 16px;border-radius:999px;opacity:0;transition:opacity .3s;white-space:nowrap}
 #hint.on{opacity:1}
 #netBox{position:absolute;right:18px;bottom:18px;font:600 13px var(--bd);color:var(--mu)}
@@ -210,9 +230,11 @@ body.show #ui .screen{opacity:0!important;visibility:hidden!important}
   <div id="rallyBox"><span>RALLY</span><b id="rallyN">0</b></div>
   <div id="speedBox"><b id="speedN">–</b><span>KM/H</span><em id="speedTag"></em></div>
   <div id="boothBox" hidden><div>SCORE <b id="boothScore">0</b></div><div class="lv" id="boothLives"></div><div class="mu" id="boothMult"></div></div>
-  <div id="pops"></div>
+  <div id="pops"></div><div id="popsL"></div><div id="popsR"></div>
   <div id="banner"><div class="t"></div><div class="m"></div><div class="s"></div></div>
   <div id="boostBox"><div id="boostFill"></div><span id="boostLbl">BOOST</span></div>
+  <div id="boostBox2"><div id="boostFill2"></div><span id="boostLbl2">BOOST</span></div>
+  <div id="vsKeys"><div><b>P1</b>W S move · D hit · A drop</div><div><b>P2</b>&uarr; &darr; move · &larr; hit · &rarr; drop</div></div>
   <div id="hint"></div>
   <div id="caption"></div>
   <div id="netBox" hidden></div>
@@ -229,7 +251,7 @@ body.show #ui .screen{opacity:0!important;visibility:hidden!important}
       <div class="logo"><h1>TABLE TENNIS<br><span>TOUR</span></h1><div class="edition">IDEX EDITION</div></div>
       <nav class="nav">
         <button class="btn primary" data-go="quick">Quick match <small>you vs Etimad AI</small></button>
-        <button class="btn alt" data-go="online">Play online <small>1 vs 1 · two laptops</small></button>
+        <div class="row duo"><button class="btn alt" data-go="online">Play online <small>1 vs 1 · two laptops</small></button><button class="btn alt" data-go="local">2 players <small>one laptop · no internet</small></button></div>
         <button class="btn" data-go="tour">World tour <small>5 rivals to the final</small></button>
         <button class="btn" data-go="booth">Booth challenge <small>set the high score</small></button>
         <div class="row"><button class="btn ghost" data-go="howto">How to play</button><button class="btn ghost" data-go="settings">Settings</button></div>
@@ -254,6 +276,28 @@ body.show #ui .screen{opacity:0!important;visibility:hidden!important}
       <div class="lbl">Match length</div>
       <div class="chips" id="lenChips"><button class="chip" data-len="5x1" aria-pressed="false">First to 5</button><button class="chip" data-len="7x1" aria-pressed="false">First to 7</button><button class="chip" data-len="11x1" aria-pressed="true">First to 11</button><button class="chip" data-len="11x3" aria-pressed="false">Best of 3</button></div>
       <div class="row" style="margin-top:22px"><button class="btn ghost back" data-go="title" style="flex:1">Back</button><button class="btn primary center" id="btnQuickGo" style="flex:2">Play</button></div>
+    </div>
+  </section>
+
+  <!-- SAME LAPTOP -->
+  <section class="screen" id="scrLocal">
+    <div class="panel" style="width:820px">
+      <div class="kicker">2 players · one laptop</div><h2>Head to head</h2>
+      <p class="lead">Share the keyboard. No internet needed, so it works anywhere, even inside Citrix.</p>
+      <div class="onGrid" style="margin-top:0">
+        <div class="card kp" style="--c:#3fa9f5"><h3><b>Player 1</b><small>left side of the table</small></h3>
+          <input type="text" id="lp1" maxlength="12" autocomplete="off" placeholder="PLAYER 1">
+          <div class="keys"><div><kbd>W</kbd><kbd>S</kbd><span>move up and down</span></div><div><kbd>D</kbd><span>hit hard · serve</span></div><div><kbd>A</kbd><span>drop shot · short serve</span></div></div>
+        </div>
+        <div class="card kp" style="--c:#ff7a2a"><h3><b>Player 2</b><small>right side of the table</small></h3>
+          <input type="text" id="lp2" maxlength="12" autocomplete="off" placeholder="PLAYER 2">
+          <div class="keys"><div><kbd>&uarr;</kbd><kbd>&darr;</kbd><span>move up and down</span></div><div><kbd>&larr;</kbd><span>hit hard · serve</span></div><div><kbd>&rarr;</kbd><span>drop shot · short serve</span></div></div>
+        </div>
+      </div>
+      <p class="lead" style="margin:0 0 14px;font-size:14px">Your paddle steps in and out by itself: just line up with the ball. Tap your hit key <b>right after the ball bounces</b> for a PERFECT. Hold up or down as you hit to aim.</p>
+      <div class="lbl">Match length</div>
+      <div class="chips" id="locLen"><button class="chip" data-len="5x1" aria-pressed="false">First to 5</button><button class="chip" data-len="7x1" aria-pressed="true">First to 7</button><button class="chip" data-len="11x1" aria-pressed="false">First to 11</button><button class="chip" data-len="11x3" aria-pressed="false">Best of 3</button></div>
+      <div class="row" style="margin-top:18px"><button class="btn ghost back" data-go="title" style="flex:1">Back</button><button class="btn primary center" id="btnLocalGo" style="flex:2">Play</button></div>
     </div>
   </section>
 
@@ -332,6 +376,7 @@ body.show #ui .screen{opacity:0!important;visibility:hidden!important}
         <div><b>Drop shot</b><p>Pull the pointer back as you hit to drop the ball short over the net.</p></div>
         <div><b>Perfect &amp; boost</b><p>Hit the ball at the top of its bounce for PERFECT. Three perfects fill BOOST: your next hit is a blazing, unreturnable-looking rocket.</p></div>
         <div><b>Serve</b><p>Click or press Space. Flick up while clicking for a fast serve, pull back for a short one. Serves swap every 2 points, first to 11, win by 2.</p></div>
+        <div style="grid-column:1/-1"><b>2 players, one laptop</b><p>Player 1: W and S to move, D to hit, A for a drop shot. Player 2: &uarr; and &darr; to move, &larr; to hit, &rarr; for a drop shot. Paddles step in by themselves. Tap hit right after the bounce for PERFECT.</p></div>
       </div>
       <button class="btn ghost back" data-go="title">Got it</button>
     </div>

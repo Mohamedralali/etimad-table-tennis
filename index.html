@@ -134,8 +134,8 @@ table.st td.hi{color:var(--ac2);font-weight:700}
 .sbr .gm{font-weight:700;font-size:16px;color:var(--mu);background:rgba(7,16,31,.7);border-radius:6px;padding:0 8px;min-width:26px;text-align:center}
 .sbr .pt{font-weight:700;font-size:30px;text-align:right;line-height:1}
 .sbr.lead .pt{color:var(--ac)}
-#sbMeta{font:600 12px var(--bd);color:var(--mu);letter-spacing:.12em;text-transform:uppercase;padding:2px 4px}
-#rallyBox{position:absolute;top:150px;left:18px;display:flex;align-items:baseline;gap:10px;opacity:0;transition:opacity .3s}
+#sbMeta{font:600 12px var(--bd);color:var(--mu);letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;background:rgba(7,16,31,.66);border-radius:6px;justify-self:start}
+#rallyBox{position:absolute;top:150px;left:18px;display:flex;align-items:baseline;gap:10px;opacity:0;transition:opacity .3s;background:rgba(7,16,31,.66);padding:4px 12px;border-radius:8px}
 #rallyBox.on{opacity:1}
 #rallyBox span{font-size:13px;letter-spacing:.3em;color:var(--mu)}
 #rallyBox b{font-size:40px;line-height:1;color:var(--ac2)}
@@ -156,10 +156,30 @@ table.st td.hi{color:var(--ac2);font-weight:700}
 #banner.win .m{color:var(--ac)}
 #banner .s{font:600 17px var(--bd);color:var(--ink);opacity:.85;margin-top:6px}
 #banner::before{content:"";position:absolute;inset:-26px 0;background:linear-gradient(90deg,transparent,rgba(7,16,31,.7) 20%,rgba(7,16,31,.7) 80%,transparent);z-index:-1}
-#boostBox{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(320px,60vw);height:16px;border-radius:999px;background:rgba(7,16,31,.75);border:1px solid var(--ln);overflow:hidden}
-#boostFill{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#ff7a2a,#ffd27a);transition:width .3s}
-#boostBox span{position:relative;display:block;text-align:center;font-size:12px;letter-spacing:.35em;line-height:16px;color:#fff;text-shadow:0 1px 3px #000}
-#boostBox.ready{box-shadow:0 0 22px rgba(255,122,42,.9);animation:pulse .6s infinite}
+#boostBox,#boostBox2{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(320px,60vw);height:16px;border-radius:999px;background:rgba(7,16,31,.75);border:1px solid var(--ln);overflow:hidden}
+#boostFill,#boostFill2{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#ff7a2a,#ffd27a);transition:width .3s}
+#boostBox span,#boostBox2 span{position:relative;display:block;text-align:center;font-size:12px;letter-spacing:.35em;line-height:16px;color:#fff;text-shadow:0 1px 3px #000}
+#boostBox.ready,#boostBox2.ready{box-shadow:0 0 22px rgba(255,122,42,.9);animation:pulse .6s infinite}
+/* two players, one laptop */
+#boostBox2,#popsL,#popsR,#vsKeys{display:none}
+body.versus #boostBox,body.versus #boostBox2{display:block;width:min(260px,34vw)}
+body.versus #boostBox{left:25%}body.versus #boostBox2{left:75%}
+#popsL,#popsR{position:absolute;top:30%;transform:translateX(-50%);justify-items:center;gap:6px}
+#popsL{left:25%}#popsR{left:75%}
+body.versus #popsL,body.versus #popsR{display:grid}
+body.versus .pop{font-size:32px}
+body.versus #vsKeys{display:block}
+#vsKeys div{position:absolute;bottom:46px;transform:translateX(-50%);font:600 13px var(--bd);color:var(--mu);white-space:nowrap;background:rgba(7,16,31,.6);padding:3px 10px;border-radius:999px}
+#vsKeys div:first-child{left:25%}#vsKeys div:last-child{left:75%}
+#vsKeys b{font:700 13px var(--hd);letter-spacing:.12em;margin-right:6px}
+#vsKeys div:first-child b{color:#3fa9f5}#vsKeys div:last-child b{color:var(--ac)}
+body.versus #hint{bottom:84px}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;border:1px solid var(--ln);border-bottom-width:3px;border-radius:8px;background:#0d1b33;font:700 17px var(--hd);color:var(--ink);margin-right:4px}
+.keys{display:grid;gap:8px;margin-top:12px}
+.keys div{display:flex;align-items:center;gap:2px}
+.keys span{color:var(--mu);font-size:14px;margin-left:8px}
+.kp h3 b{color:var(--c)}
+.duo .btn{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
 #hint{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);font:600 17px var(--bd);color:var(--ink);background:rgba(7,16,31,.72);border:1px solid var(--ln);padding:8px 16px;border-radius:999px;opacity:0;transition:opacity .3s;white-space:nowrap}
 #hint.on{opacity:1}
 #netBox{position:absolute;right:18px;bottom:18px;font:600 13px var(--bd);color:var(--mu)}
@@ -210,9 +230,11 @@ body.show #ui .screen{opacity:0!important;visibility:hidden!important}
   <div id="rallyBox"><span>RALLY</span><b id="rallyN">0</b></div>
   <div id="speedBox"><b id="speedN">–</b><span>KM/H</span><em id="speedTag"></em></div>
   <div id="boothBox" hidden><div>SCORE <b id="boothScore">0</b></div><div class="lv" id="boothLives"></div><div class="mu" id="boothMult"></div></div>
-  <div id="pops"></div>
+  <div id="pops"></div><div id="popsL"></div><div id="popsR"></div>
   <div id="banner"><div class="t"></div><div class="m"></div><div class="s"></div></div>
   <div id="boostBox"><div id="boostFill"></div><span id="boostLbl">BOOST</span></div>
+  <div id="boostBox2"><div id="boostFill2"></div><span id="boostLbl2">BOOST</span></div>
+  <div id="vsKeys"><div><b>P1</b>W S move · D hit · A drop</div><div><b>P2</b>&uarr; &darr; move · &larr; hit · &rarr; drop</div></div>
   <div id="hint"></div>
   <div id="caption"></div>
   <div id="netBox" hidden></div>
@@ -229,7 +251,7 @@ body.show #ui .screen{opacity:0!important;visibility:hidden!important}
       <div class="logo"><h1>TABLE TENNIS<br><span>TOUR</span></h1><div class="edition">IDEX EDITION</div></div>
       <nav class="nav">
         <button class="btn primary" data-go="quick">Quick match <small>you vs Etimad AI</small></button>
-        <button class="btn alt" data-go="online">Play online <small>1 vs 1 · two laptops</small></button>
+        <div class="row duo"><button class="btn alt" data-go="online">Play online <small>1 vs 1 · two laptops</small></button><button class="btn alt" data-go="local">2 players <small>one laptop · no internet</small></button></div>
         <button class="btn" data-go="tour">World tour <small>5 rivals to the final</small></button>
         <button class="btn" data-go="booth">Booth challenge <small>set the high score</small></button>
         <div class="row"><button class="btn ghost" data-go="howto">How to play</button><button class="btn ghost" data-go="settings">Settings</button></div>
@@ -254,6 +276,28 @@ body.show #ui .screen{opacity:0!important;visibility:hidden!important}
       <div class="lbl">Match length</div>
       <div class="chips" id="lenChips"><button class="chip" data-len="5x1" aria-pressed="false">First to 5</button><button class="chip" data-len="7x1" aria-pressed="false">First to 7</button><button class="chip" data-len="11x1" aria-pressed="true">First to 11</button><button class="chip" data-len="11x3" aria-pressed="false">Best of 3</button></div>
       <div class="row" style="margin-top:22px"><button class="btn ghost back" data-go="title" style="flex:1">Back</button><button class="btn primary center" id="btnQuickGo" style="flex:2">Play</button></div>
+    </div>
+  </section>
+
+  <!-- SAME LAPTOP -->
+  <section class="screen" id="scrLocal">
+    <div class="panel" style="width:820px">
+      <div class="kicker">2 players · one laptop</div><h2>Head to head</h2>
+      <p class="lead">Share the keyboard. No internet needed, so it works anywhere, even inside Citrix.</p>
+      <div class="onGrid" style="margin-top:0">
+        <div class="card kp" style="--c:#3fa9f5"><h3><b>Player 1</b><small>left side of the table</small></h3>
+          <input type="text" id="lp1" maxlength="12" autocomplete="off" placeholder="PLAYER 1">
+          <div class="keys"><div><kbd>W</kbd><kbd>S</kbd><span>move up and down</span></div><div><kbd>D</kbd><span>hit hard · serve</span></div><div><kbd>A</kbd><span>drop shot · short serve</span></div></div>
+        </div>
+        <div class="card kp" style="--c:#ff7a2a"><h3><b>Player 2</b><small>right side of the table</small></h3>
+          <input type="text" id="lp2" maxlength="12" autocomplete="off" placeholder="PLAYER 2">
+          <div class="keys"><div><kbd>&uarr;</kbd><kbd>&darr;</kbd><span>move up and down</span></div><div><kbd>&larr;</kbd><span>hit hard · serve</span></div><div><kbd>&rarr;</kbd><span>drop shot · short serve</span></div></div>
+        </div>
+      </div>
+      <p class="lead" style="margin:0 0 14px;font-size:14px">Your paddle steps in and out by itself: just line up with the ball. Tap your hit key <b>right after the ball bounces</b> for a PERFECT. Hold up or down as you hit to aim.</p>
+      <div class="lbl">Match length</div>
+      <div class="chips" id="locLen"><button class="chip" data-len="5x1" aria-pressed="false">First to 5</button><button class="chip" data-len="7x1" aria-pressed="true">First to 7</button><button class="chip" data-len="11x1" aria-pressed="false">First to 11</button><button class="chip" data-len="11x3" aria-pressed="false">Best of 3</button></div>
+      <div class="row" style="margin-top:18px"><button class="btn ghost back" data-go="title" style="flex:1">Back</button><button class="btn primary center" id="btnLocalGo" style="flex:2">Play</button></div>
     </div>
   </section>
 
@@ -332,6 +376,7 @@ body.show #ui .screen{opacity:0!important;visibility:hidden!important}
         <div><b>Drop shot</b><p>Pull the pointer back as you hit to drop the ball short over the net.</p></div>
         <div><b>Perfect &amp; boost</b><p>Hit the ball at the top of its bounce for PERFECT. Three perfects fill BOOST: your next hit is a blazing, unreturnable-looking rocket.</p></div>
         <div><b>Serve</b><p>Click or press Space. Flick up while clicking for a fast serve, pull back for a short one. Serves swap every 2 points, first to 11, win by 2.</p></div>
+        <div style="grid-column:1/-1"><b>2 players, one laptop</b><p>Player 1: W and S to move, D to hit, A for a drop shot. Player 2: &uarr; and &darr; to move, &larr; to hit, &rarr; for a drop shot. Paddles step in by themselves. Tap hit right after the bounce for PERFECT.</p></div>
       </div>
       <button class="btn ghost back" data-go="title">Got it</button>
     </div>
@@ -1195,6 +1240,11 @@ const View = {
       const b = S.ball;
       this.replayLook.lerp(new THREE.Vector3(clamp(b[0] * 0.6, -0.8, 0.8), clamp(b[1] * 0.7 + TY * 0.3, TY, TY + 0.6), clamp(b[2] * 0.85, -2.2, 2.2)), damp(6, dt));
       pos.set(3.2, 1.7, clamp(b[2] * 0.45, -1.4, 1.4)); look.copy(this.replayLook);
+    } else if (this.camMode === 'side') {
+      // two players, one screen: broadcast view from the side, player 1 on the left
+      this.followZ = lerp(this.followZ || 0, clamp(S.ball[2], -1.4, 1.4) * 0.22, damp(1.6, dt));
+      const wide = this.cam.aspect < 1.5 ? 1.18 : 1;
+      pos.set(2.78 * wide, 3.6 * wide, this.followZ); look.set(-0.25, TY - 0.05, this.followZ * 0.5);
     } else if (this.camMode === 'trophy') {
       const a = this.time * 0.25; pos.set(Math.sin(a) * 3.6, 1.7, Math.cos(a) * 3.6); look.set(0, TY + 0.3, 0);
     } else if (this.showcase) {
@@ -1258,19 +1308,22 @@ function clampPad(side, x, d, serving) {
 
 // ---------------- input ----------------
 const Input = {
-  nx: 0, ny: -0.35, clicks: 0, keys: {},
+  nx: 0, ny: -0.35, clicks: 0, keys: {}, downAt: {},
   init(el) {
     const mv = e => { const r = el.getBoundingClientRect(); this.nx = ((e.clientX - r.left) / r.width) * 2 - 1; this.ny = -((e.clientY - r.top) / r.height) * 2 + 1; };
     el.addEventListener('pointermove', mv);
     el.addEventListener('pointerdown', e => { mv(e); this.clicks++; Sfx.init(); });
     window.addEventListener('keydown', e => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (!e.repeat) this.downAt[e.code] = performance.now();
       this.keys[e.code] = true;
+      if (e.code.startsWith('Arrow')) e.preventDefault();
       if (e.code === 'Space') { this.clicks++; e.preventDefault(); }
       if (e.code === 'Escape' || e.code === 'KeyP') UI.togglePause();
       if (e.code === 'KeyM') UI.toggleMute();
     });
     window.addEventListener('keyup', e => { this.keys[e.code] = false; });
+    window.addEventListener('blur', () => { this.keys = {}; });
   },
   click() { const c = this.clicks > 0; this.clicks = 0; return c; }
 };
@@ -1323,6 +1376,90 @@ class HumanCtrl {
   }
 }
 
+// Where (and when) side s can best meet the incoming ball, near the top of its bounce.
+function planIntercept(r, s, prefer) {
+  const chain = predictChain(r.seg, 5);
+  let bounceIdx = -1;
+  for (let i = 1; i < chain.length; i++) { const c = chain[i]; if (c.ev.type === 'table' && Math.sign(c.at[2]) === s) { bounceIdx = i; break; } if (c.ev.type !== 'table') break; }
+  if (bounceIdx < 0) return null; // going out or into the net: let it go
+  const ps = chain[bounceIdx].seg, nxt = chain[bounceIdx + 1];
+  const tEnd = nxt ? nxt.ev.t : ps.t0 + 1.2;
+  const P = [0, 0, 0], V = [0, 0, 0];
+  let best = null;
+  for (let dt = 0.03; dt < 1.1; dt += 0.015) {
+    const t = ps.t0 + dt; if (t >= tEnd - 0.02) break;
+    posAt(ps, t, P); velAt(ps, t, V);
+    const d = P[2] * s;
+    if (d < PAD_DMIN + 0.02 || d > PAD_DMAX - 0.02 || P[1] < TY - 0.08 || P[1] > TY + 0.85) continue;
+    const sc = Math.abs(V[1] + 0.25 * prefer) + 0.35 * Math.abs(d - 1.65);
+    if (!best || sc < best.sc) best = { sc, x: P[0], d, t };
+  }
+  return best;
+}
+
+// ---- two players, one keyboard (side camera: "up" on screen is -x, screen left is +z) ----
+const KEYSETS = {
+  1: { up: 'KeyW', down: 'KeyS', hit: 'KeyD', drop: 'KeyA', moveLbl: 'W S', hitLbl: 'D', dropLbl: 'A' },
+  '-1': { up: 'ArrowUp', down: 'ArrowDown', hit: 'ArrowLeft', drop: 'ArrowRight', moveLbl: '\u2191 \u2193', hitLbl: '\u2190', dropLbl: '\u2192' }
+};
+class KeyCtrl {
+  constructor(side) { this.side = side; this.kind = 'human'; this.k = KEYSETS[side]; this.vx = 0; this.planFor = -1; this.plan = null; this.seen = {}; this.pressT = 0; this.pressFor = -1; this.pressAfterBounce = false; }
+  pressed(code) { const t = Input.downAt[code] || 0; if (t === (this.seen[code] || 0)) return false; this.seen[code] = t; return true; }
+  update(dt, g) {
+    const s = this.side, p = g.pads[s], r = g.rally, K = Input.keys, k = this.k;
+    const serving = (r.state === 'hold' || r.state === 'toss') && r.server === s;
+    const dir = (K[k.down] ? 1 : 0) - (K[k.up] ? 1 : 0);
+    const hitP = this.pressed(k.hit), dropP = this.pressed(k.drop);
+    const incoming = r.state === 'live' && r.ruling && r.ruling.hitter === -s && !r.ruling.decided;
+    // ball about to arrive and paddle lined up: up/down now aim the shot instead of moving away from it
+    const set = incoming && this.plan && Math.abs(r.ball[2] - p.z) < 0.7 && Math.abs(this.plan.x - p.x) < REACH;
+    this.vx = lerp(this.vx, dir * (set ? 0.35 : 2.2), damp(dir ? 10 : 16, dt));
+    let tx = p.x + this.vx * dt, td = HL + 0.45;
+    if (incoming) {
+      if (this.planFor !== r.shotId) { this.planFor = r.shotId; this.plan = planIntercept(r, s, 1); this.pressFor = -1; }
+      // first tap per incoming ball counts for timing: after the bounce = PERFECT window
+      if (hitP && this.pressFor !== r.shotId) { this.pressFor = r.shotId; this.pressT = Input.downAt[k.hit]; this.pressAfterBounce = r.ruling.hitOK; }
+      if (this.plan) {
+        td = this.plan.d;
+        const dx = this.plan.x - tx;
+        if (Math.abs(dx) < 0.32) tx += dx * damp(4.5, dt); // gentle magnet when close
+      } else td = padDepth(p);
+    } else if (serving) td = HL + 0.25;
+    [tx, td] = clampPad(s, tx, td, serving);
+    if (r.state === 'toss' && r.server === s && p.lockX != null) tx = p.lockX;
+    const cd = padDepth(p), step = 3.2 * dt; // depth moves by itself
+    padPhysics(p, tx, s * (cd + clamp(td - cd, -step, step)), dt);
+    padFollowY(g, p, dt);
+    if ((hitP || dropP) && g.canServe(s)) {
+      g.requestServe(s, { kind: dropP ? 'short' : dir ? 'fast' : 'normal', x2: dir ? dir * 0.5 : clamp(-p.x * 0.6, -0.5, 0.5) });
+    }
+  }
+  shot(g, ball, bv) {
+    const s = this.side, p = g.pads[s], K = Input.keys, k = this.k, r = g.rally;
+    const age = this.pressFor === r.shotId ? (performance.now() - this.pressT) / 1000 : 99;
+    const perfect = this.pressAfterBounce && age <= 0.3;
+    const hard = perfect || !!K[k.hit], soft = !!K[k.drop] && !hard;
+    const dir = (K[k.down] ? 1 : 0) - (K[k.up] ? 1 : 0);
+    const h = ball[1] - TY;
+    let kind = 'drive';
+    const pw = perfect ? 1 : hard ? 0.72 : 0.38;
+    if (soft) kind = 'drop';
+    else if (hard && h > 0.27) kind = 'smash';
+    if (g.boost[s] >= 1 && hard) kind = 'boost';
+    let tx = dir ? dir * (perfect ? 0.66 : 0.52) * HW : clamp(-p.x * 0.4, -0.45, 0.45) + gauss() * 0.12;
+    let depth, T, top, err = (perfect ? 0.35 : 1) * (0.03 + 0.045 * pw);
+    if (kind === 'drop') { depth = 0.42 + rand(-0.04, 0.04); T = 0.66; top = 0; err *= 0.5; }
+    else if (kind === 'smash') { depth = 0.9 + 0.25 * pw; T = 0.4; top = 7; }
+    else if (kind === 'boost') { depth = 1.05; T = 0.33; top = 8; tx = clamp(tx, -0.55, 0.55); err = 0.01; }
+    else { depth = 0.55 + 0.6 * pw; T = lerp(0.68, 0.44, pw); top = 1.5 + 4.5 * pw; }
+    if (perfect && kind !== 'drop') T *= 0.92;
+    depth += gauss() * err; tx += gauss() * err;
+    const o = clamp(s * (ball[0] - p.x) / REACH, -1, 1);
+    // aimed shots curve away from the opponent after the bounce
+    return { kind, perfect, edge: Math.abs(o) > 0.9, tx: clamp(tx, -1.0, 1.0), depth, T, top, ax: dir * (kind === 'drop' ? 0.3 : 0.9), power: pw };
+  }
+}
+
 class AICtrl {
   constructor(side, level, style) {
     this.side = side; this.kind = 'ai'; this.setLevel(level); this.style = style || 'all';
@@ -1364,25 +1501,9 @@ class AICtrl {
     padFollowY(g, p, dt);
   }
   makePlan(r) {
-    const s = this.side, chain = predictChain(r.seg, 5);
-    let bounceIdx = -1;
-    for (let i = 1; i < chain.length; i++) { const c = chain[i]; if (c.ev.type === 'table' && Math.sign(c.at[2]) === s) { bounceIdx = i; break; } if (c.ev.type !== 'table') break; }
-    if (bounceIdx < 0) return null; // going out or into the net: let it go
-    const ps = chain[bounceIdx].seg, nxt = chain[bounceIdx + 1];
-    const tEnd = nxt ? nxt.ev.t : ps.t0 + 1.2;
-    const P = [0, 0, 0], V = [0, 0, 0];
-    let best = null;
-    const prefer = this.style === 'power' ? 0.85 : this.style === 'spin' ? 1.1 : 1.0;
-    for (let dt = 0.03; dt < 1.1; dt += 0.015) {
-      const t = ps.t0 + dt; if (t >= tEnd - 0.02) break;
-      posAt(ps, t, P); velAt(ps, t, V);
-      const d = P[2] * s;
-      if (d < PAD_DMIN + 0.02 || d > PAD_DMAX - 0.02 || P[1] < TY - 0.08 || P[1] > TY + 0.85) continue;
-      const sc = Math.abs(V[1] + 0.25 * prefer) + 0.35 * Math.abs(d - 1.65);
-      if (!best || sc < best.sc) best = { sc, x: P[0], d, t };
-    }
+    const best = planIntercept(r, this.side, this.style === 'power' ? 0.85 : this.style === 'spin' ? 1.1 : 1.0);
     if (!best) return null;
-    best.x += s * rand(-0.07, 0.07);
+    best.x += this.side * rand(-0.07, 0.07);
     return best;
   }
   shot(g, ball, bv) {
@@ -1582,7 +1703,7 @@ const LEVELS = { rookie: { name: 'ROOKIE', lvl: 0.2, color: 0x3fa9f5 }, pro: { n
 const Game = {
   mode: 'attract', phase: 'menu', ctrl: {}, pads: { 1: makePad(1), '-1': makePad(-1) }, rally: null, match: null,
   names: { 1: 'ETIMAD', '-1': 'IDEX' }, localSide: 1, online: false, isHost: true, boost: { 1: 0, '-1': 0 },
-  timers: [], clock: 0, rallyHits: 0, pendingServe: null, serveReadyAt: 0, stats: null, booth: null, tourStage: -1,
+  timers: [], clock: 0, rallyHits: 0, versus: false, pendingServe: null, serveReadyAt: 0, stats: null, booth: null, tourStage: -1,
   ms: null, sinceReplay: 9, timeScale: 1, slowT: 0, sendT: 0, lastMs: null, fmt: { pts: 11, bestOf: 1 },
   init() { this.rally = new Rally(this); this.startAttract(); },
   after(sec, fn) { this.timers.push({ t: this.clock + sec, fn }); },
@@ -1593,7 +1714,7 @@ const Game = {
   newStats() { const z = () => ({ shots: 0, winners: 0, smashes: 0, perfects: 0, aces: 0, errors: 0, boosts: 0, top: 0 }); return { 1: z(), '-1': z(), longest: 0 }; },
 
   startAttract() {
-    this.clearTimers(); Replay.stop(); this.mode = 'attract'; this.online = false; this.phase = 'play';
+    this.clearTimers(); Replay.stop(); this.mode = 'attract'; this.online = false; this.versus = false; this.phase = 'play';
     this.ctrl = { 1: new AICtrl(1, 0.8), '-1': new AICtrl(-1, 0.8) };
     this.names = { 1: 'ETIMAD', '-1': 'IDEX' };
     View.setAvatarColor(1, 0x3fa9f5); View.setAvatarColor(-1, BRAND.orange);
@@ -1607,10 +1728,16 @@ const Game = {
     this.clearTimers(); Replay.stop(); Replay.buf = [];
     this.mode = opts.mode; this.online = !!opts.online; this.isHost = opts.isHost !== false;
     this.localSide = opts.localSide || 1; const me = this.localSide, them = -me;
+    this.versus = opts.mode === 'local';
     this.ctrl = {};
-    this.ctrl[me] = window.__ettt_autopilot ? new AICtrl(me, 0.85) : new HumanCtrl(me);
-    this.ctrl[them] = this.online ? new RemoteCtrl(them) : new AICtrl(them, opts.level, opts.style);
-    this.names = {}; this.names[me] = (opts.myName || settings.name || 'Player').toUpperCase(); this.names[them] = (opts.oppName || 'ETIMAD AI').toUpperCase();
+    if (this.versus) {
+      this.ctrl[1] = new KeyCtrl(1); this.ctrl[-1] = new KeyCtrl(-1);
+      this.names = { 1: (opts.p1 || 'PLAYER 1').toUpperCase(), '-1': (opts.p2 || 'PLAYER 2').toUpperCase() };
+    } else {
+      this.ctrl[me] = window.__ettt_autopilot ? new AICtrl(me, 0.85) : new HumanCtrl(me);
+      this.ctrl[them] = this.online ? new RemoteCtrl(them) : new AICtrl(them, opts.level, opts.style);
+      this.names = {}; this.names[me] = (opts.myName || settings.name || 'Player').toUpperCase(); this.names[them] = (opts.oppName || 'ETIMAD AI').toUpperCase();
+    }
     View.setAvatarColor(me, 0x3fa9f5); View.setAvatarColor(them, opts.oppColor || BRAND.orange);
     this.fmt = opts.fmt;
     this.match = new Match(opts.fmt, opts.first || (Math.random() < 0.5 ? 1 : -1));
@@ -1620,7 +1747,7 @@ const Game = {
     this.tourStage = opts.mode === 'tour' ? opts.stage : -1;
     this.resetPads(); this.rally.reset();
     this.phase = 'intro';
-    View.setCam('player', me, true);
+    this.homeCam();
     UI.enterMatch(opts);
     this.updateBoards(this.ms);
     this.after(2.4, () => {
@@ -1631,6 +1758,8 @@ const Game = {
       UI.serveHint();
     });
   },
+  homeCam() { if (this.versus) View.setCam('side', 1, true); else View.setCam('player', this.localSide, true); },
+  refreshBoost() { UI.boost(this.boost[this.localSide], this.versus ? 1 : 0); if (this.versus) UI.boost(this.boost[-1], -1); },
   // ---- serving ----
   requestServe(side, o) {
     if (!this.canServe(side)) return;
@@ -1696,12 +1825,12 @@ const Game = {
     else if (sh.kind === 'smash') View.shake(0.025);
     if (this.mode !== 'attract') {
       UI.rally(this.rallyHits); UI.speed(spd, sh.kind, tg);
-      if (side === this.localSide) {
-        for (const t of tg) UI.pop(t === 'perfect' ? 'PERFECT' : t === 'boost' ? 'BOOST!!' : t === 'smash' ? 'SMASH!' : t === 'drop' ? 'DROP SHOT' : t === 'edge' ? 'EDGE' : t.toUpperCase(), t);
+      if (side === this.localSide || this.versus) {
+        for (const t of tg) UI.pop(t === 'perfect' ? 'PERFECT' : t === 'boost' ? 'BOOST!!' : t === 'smash' ? 'SMASH!' : t === 'drop' ? 'DROP SHOT' : t === 'edge' ? 'EDGE' : t.toUpperCase(), t, this.versus ? side : 0);
         if (this.booth && !sh.serve) { this.booth.score += 10 * this.booth.mult + (tg.includes('perfect') ? 5 : 0) + (sh.kind === 'smash' ? 15 : 0) + (sh.kind === 'boost' ? 25 : 0); this.booth.mult = 1 + Math.floor(this.rallyHits / 6); UI.boothHud(this.booth); }
       }
-      UI.boost(this.boost[this.localSide]);
-      if (this.boost[this.localSide] >= 1 && side === this.localSide && sh.kind !== 'boost') UI.pop('BOOST READY', 'boost');
+      this.refreshBoost();
+      if (this.boost[side] >= 1 && (side === this.localSide || this.versus) && sh.kind !== 'boost') UI.pop('BOOST READY', 'boost', this.versus ? side : 0);
     }
   },
   // ---- points ----
@@ -1731,7 +1860,8 @@ const Game = {
     if (L.reason === 'ace') st[w].aces++;
     if (L.reason === 'ace' || L.reason === 'winner') st[w].winners++; else st[-w].errors++;
     // headline
-    let main = iWon ? 'POINT' : 'POINT ' + wName, sub = '';
+    const vs = this.versus;
+    let main = iWon || vs ? 'POINT' : 'POINT ' + wName, sub = '';
     const k = L.info && L.info.kind, byWinner = L.info && L.info.hitter === w;
     if (L.reason === 'ace') main = 'ACE!';
     else if (byWinner && k === 'boost') main = 'BOOST WINNER!';
@@ -1739,16 +1869,16 @@ const Game = {
     sub = { net: 'Into the net', out: 'Out', fault: 'Service fault', own: 'Hit own side', winner: 'Unreturned', ace: 'Unreturnable serve' }[L.reason] || '';
     const rallyN = (L.info && L.info.rally) || 0;
     if (rallyN >= 6) sub += ` · ${rallyN}-shot rally`;
-    UI.banner(iWon ? 'YOU WIN THE POINT' : wName + ' WINS THE POINT', main, sub, iWon ? 'win' : 'lose', 1500);
-    Sfx.cheer(iWon ? 0.6 + Math.min(rallyN, 12) * 0.05 + (k === 'boost' || k === 'smash' ? 0.3 : 0) : 0.35);
-    if (iWon) Sfx.jingle(true); else Sfx.groan();
+    UI.banner(iWon && !vs ? 'YOU WIN THE POINT' : wName + ' WINS THE POINT', main, sub, iWon || vs ? 'win' : 'lose', 1500);
+    Sfx.cheer(iWon || vs ? 0.6 + Math.min(rallyN, 12) * 0.05 + (k === 'boost' || k === 'smash' ? 0.3 : 0) : 0.35);
+    if (iWon || vs) Sfx.jingle(true); else Sfx.groan();
     View.cheer = Math.min(1.5, 0.5 + rallyN * 0.06 + (k === 'smash' || k === 'boost' ? 0.5 : 0));
     // commentary
     if (L.reason === 'ace') Voice.say('ace'); else if (byWinner && k === 'smash') Voice.say('smash'); else if (rallyN >= 8) Voice.say('rally');
     else if (L.reason === 'net') Voice.say('net'); else if (L.reason === 'out') Voice.say('out'); else Voice.say('winner');
     if (L.reason === 'ace' || (byWinner && (k === 'smash' || k === 'boost'))) View.flashJumbo(L.reason === 'ace' ? 'ACE!' : k === 'boost' ? 'BOOST!' : 'SMASH!');
     if (L.reason === 'winner' || L.reason === 'ace') this.boost[w] = Math.min(1, this.boost[w] + 0.2);
-    UI.boost(this.boost[me]);
+    this.refreshBoost();
     this.updateBoards(ms);
     // booth challenge scoring
     let boothOver = false;
@@ -1763,11 +1893,11 @@ const Game = {
     let delay = 1.7;
     if (ms.over || boothOver) {
       delay = 3.0;
-      if ((ms.over && ms.winner === me) || boothOver) this.confetti(6);
-      this.after(1.3, () => { UI.banner(ms.over ? 'MATCH OVER' : 'GAME OVER', (boothOver ? 'FINAL SCORE ' + this.booth.score : this.names[ms.winner] + ' WINS'), '', ms.winner === me || boothOver ? 'win' : 'lose', 2400); Voice.say('match', { n: this.names[ms.winner] || '' }, true); Sfx.cheer(1.4); View.cheer = 1.5; });
+      if ((ms.over && (ms.winner === me || vs)) || boothOver) this.confetti(6);
+      this.after(1.3, () => { UI.banner(ms.over ? 'MATCH OVER' : 'GAME OVER', (boothOver ? 'FINAL SCORE ' + this.booth.score : this.names[ms.winner] + ' WINS'), '', ms.winner === me || boothOver || vs ? 'win' : 'lose', 2400); Voice.say('match', { n: this.names[ms.winner] || '' }, true); Sfx.cheer(1.4); View.cheer = 1.5; });
     } else if (L.gameEnd) {
       delay = 3.1;
-      this.after(1.4, () => { UI.banner('GAME ' + (ms.gameNo - 1), this.names[L.gameEnd.winner] + ' TAKES IT', L.gameEnd.score.join(' – '), L.gameEnd.winner === me ? 'win' : 'lose', 1700); Voice.say('game', { n: this.names[L.gameEnd.winner] }, true); });
+      this.after(1.4, () => { UI.banner('GAME ' + (ms.gameNo - 1), this.names[L.gameEnd.winner] + ' TAKES IT', L.gameEnd.score.join(' – '), L.gameEnd.winner === me || vs ? 'win' : 'lose', 1700); Voice.say('game', { n: this.names[L.gameEnd.winner] }, true); });
     } else {
       const f = ms.flags;
       this.after(1.5, () => {
@@ -1790,7 +1920,7 @@ const Game = {
       const tEnd = r.now;
       this.after(1.6, () => {
         if (this.phase !== 'pointEnd' || this.ms !== ms) return;
-        const ok = Replay.start(tEnd - 3.4, tEnd + 0.25, () => { UI.replay(false); View.setCam('player', this.localSide, true); if (this.ms === ms && this.phase === 'pointEnd') this.after(0.5, next); });
+        const ok = Replay.start(tEnd - 3.4, tEnd + 0.25, () => { UI.replay(false); this.homeCam(); if (this.ms === ms && this.phase === 'pointEnd') this.after(0.5, next); });
         if (ok) { UI.replay(true); View.setCam('replay'); } else this.after(0.1, next);
       });
     } else { this.sinceReplay++; this.after(delay, next); }
@@ -1802,12 +1932,12 @@ const Game = {
   updateBoards(ms) {
     const me = this.localSide, them = -me;
     UI.score(ms, this.names, me);
-    View.setJumbo({ a: this.names[1], b: this.names[-1], sa: ms.score[0], sb: ms.score[1], ga: ms.games[0], gb: ms.games[1], sub: this.mode === 'tour' ? 'WORLD TOUR · ' + OPPONENTS[this.tourStage].title.toUpperCase() : this.online ? 'ONLINE MATCH' : this.mode === 'booth' ? 'BOOTH CHALLENGE' : 'TABLE TENNIS TOUR' });
+    View.setJumbo({ a: this.names[1], b: this.names[-1], sa: ms.score[0], sb: ms.score[1], ga: ms.games[0], gb: ms.games[1], sub: this.mode === 'tour' ? 'WORLD TOUR · ' + OPPONENTS[this.tourStage].title.toUpperCase() : this.online ? 'ONLINE MATCH' : this.mode === 'booth' ? 'BOOTH CHALLENGE' : this.versus ? 'HEAD TO HEAD' : 'TABLE TENNIS TOUR' });
   },
   resultData(ms, boothOver) {
     return { mode: this.mode, ms, names: this.names, me: this.localSide, stats: this.stats, booth: this.booth, boothOver, stage: this.tourStage, online: this.online };
   },
-  quitToMenu() { this.clearTimers(); Replay.stop(); if (this.online) Net.close(); this.online = false; this.startAttract(); },
+  quitToMenu() { this.clearTimers(); Replay.stop(); if (this.online) Net.close(); this.online = false; this.versus = false; this.startAttract(); },
   // ---- frame ----
   update(rawDt) {
     if (UI.paused && !this.online) { View.update(0, this.viewState()); return; }
@@ -1837,7 +1967,8 @@ const Game = {
       return { ball: f.b, ballVisible: f.v, boost: f.boost, speedy: true, trail: true, marker: null, pads: { 1: f.pads[1], '-1': f.pads[-1] }, showAvatars: true };
     }
     const me = this.localSide;
-    const showMarker = settings.markers && r.marker && this.mode !== 'attract' && r.ruling && r.ruling.hitter === -me && this.ctrl[me] && this.ctrl[me].kind === 'human';
+    const rc = r.ruling && this.ctrl[-r.ruling.hitter];
+    const showMarker = settings.markers && r.marker && this.mode !== 'attract' && rc && rc.kind === 'human' && (this.versus || r.ruling.hitter === -me);
     return { ball: r.disp, ballVisible: r.visible(), boost: r.boost, speedy: r.kind === 'smash', trail: r.state === 'live' || r.state === 'dead', marker: showMarker ? r.marker : null, pads: this.pads, showAvatars: true };
   }
 };
@@ -1943,7 +2074,7 @@ const Net = {
 //  UI: menus, HUD, online lobby, results, leaderboard
 // ============================================================
 const UI = {
-  paused: false, lvl: 'pro', len: '11x1', onLen: '11x1', lastOpts: null, rematch: { me: false, them: false }, guestName: '', hostName: '', popN: 0,
+  paused: false, lvl: 'pro', len: '11x1', onLen: '11x1', locLen: '7x1', lastOpts: null, rematch: { me: false, them: false }, guestName: '', hostName: '', popN: 0,
   init() {
     $$('[data-go]').forEach(b => b.addEventListener('click', () => { Sfx.init(); Sfx.ui(); this.go(b.dataset.go); }));
     // quick match
@@ -1952,6 +2083,15 @@ const UI = {
     $('#btnQuickGo').addEventListener('click', () => {
       const L = LEVELS[this.lvl], [pts, bo] = this.len.split('x').map(Number);
       this.play({ mode: 'quick', level: L.lvl, oppName: 'Etimad AI · ' + L.name, oppColor: L.color, fmt: { pts, bestOf: bo } });
+    });
+    // two players, one laptop
+    $$('#locLen .chip').forEach(b => b.addEventListener('click', () => { this.locLen = b.dataset.len; this.press('#locLen .chip', b); Sfx.ui(); }));
+    $('#btnLocalGo').addEventListener('click', () => {
+      const typed = sel => ($(sel).value || '').trim().toUpperCase().slice(0, 12);
+      store.set('local', { p1: typed('#lp1'), p2: typed('#lp2') });
+      const p1 = typed('#lp1') || 'PLAYER 1', p2 = typed('#lp2') || 'PLAYER 2';
+      const [pts, bo] = this.locLen.split('x').map(Number);
+      this.play({ mode: 'local', p1, p2, oppColor: BRAND.orange, fmt: { pts, bestOf: bo } });
     });
     // tour
     $('#btnTourReset').addEventListener('click', () => { store.set('tour', 0); this.renderTour(); });
@@ -2018,14 +2158,15 @@ const UI = {
   },
   show(id) { $$('.screen').forEach(s => s.classList.toggle('on', s.id === id)); },
   go(name) {
-    const map = { title: 'scrTitle', quick: 'scrQuick', online: 'scrOnline', tour: 'scrTour', booth: 'scrBooth', settings: 'scrSettings', howto: 'scrHow' };
+    const map = { title: 'scrTitle', quick: 'scrQuick', local: 'scrLocal', online: 'scrOnline', tour: 'scrTour', booth: 'scrBooth', settings: 'scrSettings', howto: 'scrHow' };
     if (name === 'tour') this.renderTour();
     if (name === 'title' || name === 'booth') this.renderBoards();
     if (name === 'booth') $('#boothName').value = this.boothName || (settings.name !== 'Player' ? settings.name : '');
     if (name === 'online') { $('#onName').value = settings.name; }
+    if (name === 'local') { const L = store.get('local', {}); $('#lp1').value = L.p1 || (settings.name !== 'Player' ? settings.name.toUpperCase() : ''); $('#lp2').value = L.p2 || ''; }
     this.show(map[name] || 'scrTitle');
   },
-  toMenu() { this.paused = false; $('#hud').hidden = true; Game.quitToMenu(); this.resetLobby(); this.go('title'); },
+  toMenu() { this.paused = false; $('#hud').hidden = true; document.body.classList.remove('versus'); Game.quitToMenu(); this.resetLobby(); this.go('title'); },
   play(opts) {
     Sfx.init(); this.lastOpts = opts; this.paused = false;
     Game.start(Object.assign({ localSide: 1 }, opts));
@@ -2033,14 +2174,16 @@ const UI = {
   // ---------- match HUD ----------
   enterMatch(opts) {
     this.show(null); $('#hud').hidden = false; this.paused = false;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // keys must reach the game, not a menu button
+    const vs = opts.mode === 'local'; document.body.classList.toggle('versus', vs);
     $('#boothBox').hidden = opts.mode !== 'booth'; $('#rallyBox').hidden = opts.mode === 'booth';
-    $('#netBox').hidden = !opts.online; $('#banner').classList.remove('on'); $('#pops').innerHTML = '';
-    this.speed(null); this.rally(0); this.boost(0);
+    $('#netBox').hidden = !opts.online; $('#banner').classList.remove('on'); $('#pops').innerHTML = $('#popsL').innerHTML = $('#popsR').innerHTML = '';
+    this.speed(null); this.rally(0); this.boost(0, vs ? 1 : 0); if (vs) this.boost(0, -1);
     if (Game.booth) this.boothHud(Game.booth);
     const me = Game.localSide;
     const av = (n, c, sub) => `<div class="av" style="--c:#${c.toString(16).padStart(6, '0')}">${n.slice(0, 1)}</div><b>${this.esc(n)}</b><span>${this.esc(sub)}</span>`;
-    const oppSub = opts.mode === 'tour' ? OPPONENTS[opts.stage].title + ' · ' + OPPONENTS[opts.stage].city : opts.online ? 'Online opponent' : opts.mode === 'booth' ? 'Booth boss' : 'Etimad AI';
-    $('#vsL').innerHTML = av(Game.names[me], 0x3fa9f5, opts.online ? 'You' : 'Challenger');
+    const oppSub = vs ? 'Player 2 · \u2191 \u2193 \u2190 \u2192' : opts.mode === 'tour' ? OPPONENTS[opts.stage].title + ' · ' + OPPONENTS[opts.stage].city : opts.online ? 'Online opponent' : opts.mode === 'booth' ? 'Booth boss' : 'Etimad AI';
+    $('#vsL').innerHTML = av(Game.names[me], 0x3fa9f5, vs ? 'Player 1 · W S D A' : opts.online ? 'You' : 'Challenger');
     $('#vsR').innerHTML = av(Game.names[-me], opts.oppColor || BRAND.orange, oppSub);
     $('#vs').classList.add('on');
     this.hint('');
@@ -2052,7 +2195,7 @@ const UI = {
     const sa = ms.score[idx(me)], sb = ms.score[idx(-me)];
     for (const [el, s] of rows) {
       const pts = ms.score[idx(s)];
-      el.querySelector('.nm').innerHTML = this.esc(names[s]) + (s === me ? '<small>YOU</small>' : '');
+      el.querySelector('.nm').innerHTML = this.esc(names[s]) + (Game.versus ? '<small>P' + (s === 1 ? 1 : 2) + '</small>' : s === me ? '<small>YOU</small>' : '');
       el.querySelector('.gm').textContent = ms.games[idx(s)];
       el.querySelector('.pt').textContent = pts;
       el.classList.toggle('serving', ms.server === s && !ms.over);
@@ -2066,15 +2209,16 @@ const UI = {
     $('#speedN').textContent = kmh == null ? '–' : Math.round(kmh);
     $('#speedTag').textContent = kind === 'boost' ? 'BOOST' : kind === 'smash' ? 'SMASH' : kind === 'serve' ? 'SERVE' : kind === 'drop' ? 'DROP' : '';
   },
-  pop(text, cls) {
-    const box = $('#pops'); if (box.children.length > 2) box.firstChild.remove();
+  pop(text, cls, side) {
+    const box = $(side === 1 ? '#popsL' : side === -1 ? '#popsR' : '#pops'); if (box.children.length > 2) box.firstChild.remove();
     const d = document.createElement('div'); d.className = 'pop ' + (cls || ''); d.textContent = text; box.appendChild(d);
     setTimeout(() => d.remove(), 1150);
   },
-  boost(v) {
-    $('#boostFill').style.width = Math.round(clamp(v, 0, 1) * 100) + '%';
-    const ready = v >= 1; $('#boostBox').classList.toggle('ready', ready);
-    $('#boostLbl').textContent = ready ? 'BOOST READY · NEXT HIT' : 'BOOST';
+  boost(v, side) {
+    const n = side === -1 ? '2' : '', ready = v >= 1;
+    $('#boostFill' + n).style.width = Math.round(clamp(v, 0, 1) * 100) + '%';
+    $('#boostBox' + n).classList.toggle('ready', ready);
+    $('#boostLbl' + n).textContent = side ? (side === 1 ? 'P1 ' : 'P2 ') + (ready ? 'BOOST READY' : 'BOOST') : ready ? 'BOOST READY · NEXT HIT' : 'BOOST';
   },
   flash() { const f = $('#flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); },
   boothHud(B) {
@@ -2090,7 +2234,8 @@ const UI = {
   },
   hint(t) { const h = $('#hint'); if (t) h.textContent = t; h.classList.toggle('on', !!t); },
   serveHint() {
-    const s = Game.rally.server, me = Game.localSide;
+    const s = Game.rally.server, me = Game.localSide, c = Game.ctrl[s];
+    if (Game.versus && c && c.k) { this.hint(Game.names[s] + ' serves · press ' + c.k.hitLbl + ' (' + c.k.dropLbl + ' for a short serve)'); return; }
     if (s === me && Game.ctrl[me] && Game.ctrl[me].kind === 'human') this.hint(this.servedOnce ? 'Your serve · click' : 'Your serve · click or press Space · flick up for a fast serve');
     else this.hint(Game.names[s] + ' to serve');
   },
@@ -2115,7 +2260,8 @@ const UI = {
   results(d) {
     this.hint(''); $('#hud').hidden = true;
     const me = d.me, them = -me, ms = d.ms;
-    const won = d.mode === 'booth' ? null : ms.winner === me;
+    const versus = d.mode === 'local';
+    const won = d.mode === 'booth' ? null : versus ? true : ms.winner === me;
     const top = $('#resTop'), body = $('#resBody'), btns = $('#resBtns');
     $('#resStatus').textContent = '';
     btns.innerHTML = '';
@@ -2136,7 +2282,8 @@ const UI = {
       b('Menu', 'ghost', () => this.toMenu());
     } else {
       const games = ms.history.map(h => me === 1 ? h[0] + '–' + h[1] : h[1] + '–' + h[0]).join('  ·  ');
-      let title = won ? 'YOU WIN' : 'YOU LOSE', kicker = d.online ? 'Online match' : d.mode === 'tour' ? 'World tour · ' + OPPONENTS[d.stage].title : 'Quick match';
+      let title = versus ? d.names[ms.winner] + ' WINS' : won ? 'YOU WIN' : 'YOU LOSE', kicker = versus ? '2 players · one laptop' : d.online ? 'Online match' : d.mode === 'tour' ? 'World tour · ' + OPPONENTS[d.stage].title : 'Quick match';
+      if (versus) Game.confetti(6);
       let extra = '';
       View.setCam('attract', 1, true);
       if (d.mode === 'tour' && won) {
@@ -2144,7 +2291,7 @@ const UI = {
         if (d.stage === OPPONENTS.length - 1) { title = 'CHAMPION'; extra = '<div class="trophy">🏆</div>'; View.setCam('trophy', 1, true); Game.confetti(10); }
       }
       top.className = 'resTop' + (won ? ' win' : '');
-      top.innerHTML = `${extra}<div class="kicker">${this.esc(kicker)}</div><h2>${title}</h2><div class="resScore">${this.esc(games)}</div>`;
+      top.innerHTML = `${extra}<div class="kicker">${this.esc(kicker)}</div><h2>${this.esc(title)}</h2><div class="resScore">${this.esc(games)}</div>`;
       body.innerHTML = tbl;
       if (d.online) {
         this.rematch = { me: false, them: false };
