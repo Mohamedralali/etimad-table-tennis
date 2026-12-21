@@ -1,0 +1,16 @@
+const fs = require('fs'), path = require('path');
+const src = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
+const vendor = f => fs.readFileSync(path.join(__dirname, 'vendor', f));
+const code = ['core.js', 'audio.js', 'view.js', 'game.js', 'net.js', 'ui.js', 'main.js'].map(src).join('\n');
+const version = (code.match(/const VERSION = '([^']+)'/) || [])[1] || '';
+let html = src('template.html');
+const put = (k, v) => { const i = html.indexOf(k); if (i < 0) throw new Error('missing ' + k); html = html.slice(0, i) + v + html.slice(i + k.length); };
+put('__FONT600__', vendor('rajdhani-latin-600-normal.woff2').toString('base64'));
+put('__FONT700__', vendor('rajdhani-latin-700-normal.woff2').toString('base64'));
+put('__VERSION__', version);
+put('__THREE__', vendor('three.min.js').toString('utf8').replace(/<\/script/gi, '<\\/script'));
+put('__PEER__', vendor('peerjs.min.js').toString('utf8').replace(/<\/script/gi, '<\\/script'));
+put('__GAME__', '(function(){\n"use strict";\n' + code + '\n})();');
+const out = path.join(__dirname, 'index.html');
+fs.writeFileSync(out, html);
+console.log('built', out, (html.length / 1024).toFixed(0) + ' KB');
