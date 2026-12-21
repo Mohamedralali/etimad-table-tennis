@@ -16,7 +16,8 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('ettt.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('ettt.' + k, JSON.stringify(v)); } catch (e) { } }
 };
-const settings = Object.assign({ name: 'Player', volume: 0.8, commentary: 'en', quality: 'high', shake: true, markers: true }, store.get('settings', {}));
+const settings = Object.assign({ name: 'Player', volume: 0.8, commentary: 'en', gfx: 'auto', shake: true, markers: true }, store.get('settings', {}));
+delete settings.quality; // replaced by gfx (auto | high | fast | lite)
 function saveSettings() { store.set('settings', settings); }
 
 // ---- table geometry (metres) ----

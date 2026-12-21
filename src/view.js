@@ -25,14 +25,42 @@ const View = {
   pad: {}, avatar: {}, arm: {}, ball: null, glow: null, shadow: null, marker: null,
   trail: null, trailPts: [], particles: null, rings: [], ledTex: [], jumbo: [], crowd: null, heads: null, crowdData: [],
   cheer: 0, shakeAmp: 0, time: 0, camMode: 'attract', camSide: 1, camBlend: 1, camFrom: null, followX: 0, replayLook: new THREE.Vector3(),
+  // Which graphics level to run. 'auto' picks 'lite' when the browser has no real
+  // graphics card (Citrix / remote desktops / VMs render 3D in software).
+  detectGfx() {
+    let renderer = '', soft = false;
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl2') || c.getContext('webgl');
+      if (!gl) soft = true;
+      else {
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        renderer = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+        soft = /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic|warp|mesa offscreen|vmware svga|citrix/i.test(renderer);
+        const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+      }
+    } catch (e) { soft = true; }
+    this.gpuName = renderer; this.softGPU = soft;
+    const want = settings.gfx;
+    this.gfx = want === 'high' || want === 'fast' || want === 'lite' ? want : (soft ? 'lite' : 'high');
+    return this.gfx;
+  },
   init(canvas) {
-    const hi = settings.quality !== 'low';
+    const gfx = this.detectGfx(), hi = gfx === 'high', lite = gfx === 'lite';
     if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: hi, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, hi ? 1.75 : 1));
+    const dpr = window.devicePixelRatio || 1;
+    // adaptive resolution: start at the level's ceiling, drop if frames are slow, recover when fast
+    this.prMax = hi ? Math.min(dpr, 1.75) : lite ? Math.min(dpr, 0.8) : Math.min(dpr, 1);
+    this.prMin = lite ? 0.3 : 0.5;
+    this.pr = lite ? Math.min(this.prMax, 0.55) : this.prMax;
+    this.prCeil = this.prMax; this.fpsT = 0; this.fpsN = 0; this.fps = 60; this.fpsGood = 0;
+    r.setPixelRatio(this.pr);
     r.outputEncoding = THREE.sRGBEncoding;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
-    r.shadowMap.enabled = true; r.shadowMap.type = hi ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+    r.shadowMap.enabled = !lite; r.shadowMap.type = hi ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+    this.lite = lite;
+    document.body.classList.toggle('lite', lite);
     const sc = this.scene = new THREE.Scene();
     sc.background = new THREE.Color(0x050b16);
     sc.fog = new THREE.Fog(0x050b16, 14, 34);
@@ -127,17 +155,17 @@ const View = {
       for (let r = 0; r < 6; r++) {
         const step = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.42 * (r + 1), 13), standMat);
         step.position.set(s * (4.7 + r * 0.75), 0.21 * (r + 1), 0); step.receiveShadow = true; sc.add(step);
-        for (let z = -6.1; z <= 6.1; z += 0.56) if (Math.random() > 0.14) people.push([s * (4.75 + r * 0.75), 0.42 * (r + 1), z + rand(-0.06, 0.06), s > 0 ? -Math.PI / 2 : Math.PI / 2]);
+        for (let z = -6.1; z <= 6.1; z += 0.56) if (Math.random() > (this.lite ? 0.55 : 0.14)) people.push([s * (4.75 + r * 0.75), 0.42 * (r + 1), z + rand(-0.06, 0.06), s > 0 ? -Math.PI / 2 : Math.PI / 2]);
       }
       for (let r = 0; r < 3; r++) {
         const step = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.42 * (r + 1), 0.75), standMat);
         step.position.set(0, 0.21 * (r + 1), s * (7.1 + r * 0.75)); sc.add(step);
-        for (let x = -3.9; x <= 3.9; x += 0.56) if (Math.random() > 0.18) people.push([x + rand(-0.06, 0.06), 0.42 * (r + 1), s * (7.15 + r * 0.75), s > 0 ? Math.PI : 0]);
+        for (let x = -3.9; x <= 3.9; x += 0.56) if (Math.random() > (this.lite ? 0.55 : 0.18)) people.push([x + rand(-0.06, 0.06), 0.42 * (r + 1), s * (7.15 + r * 0.75), s > 0 ? Math.PI : 0]);
       }
     }
     const n = people.length;
-    const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.17, 0.32, 3, 8), new THREE.MeshStandardMaterial({ roughness: 0.8 }), n);
-    const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.105, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.7 }), n);
+    const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.17, 0.32, this.lite ? 1 : 3, this.lite ? 5 : 8), new THREE.MeshStandardMaterial({ roughness: 0.8 }), n);
+    const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.105, this.lite ? 6 : 10, this.lite ? 4 : 8), new THREE.MeshStandardMaterial({ roughness: 0.7 }), n);
     const pal = [0xf2f2ee, 0xf2f2ee, 0xeeeeea, 0x1b2b4a, 0x22314f, 0x101826, 0xff7a2a, 0x3a6fd8, 0x8b1e2d, 0x2a8c6b];
     const skin = [0xc89a74, 0xa87652, 0x8a5c3c, 0xe0b48e];
     const c = new THREE.Color();
@@ -358,6 +386,29 @@ const View = {
     for (const s of [1, -1]) this.updatePlayer(s, S.pads[s], S);
     this.updateCamera(dt, S);
     this.renderer.render(this.scene, this.cam);
+    this.adaptRes(dt);
+  },
+  // Keep the game smooth on slow machines: measure frame rate and scale the render resolution.
+  adaptRes(dt) {
+    if (document.hidden || dt <= 0) return;
+    this.fpsT += dt; this.fpsN++;
+    if (this.fpsT < 1.5) return;
+    const fps = this.fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0;
+    let pr = this.pr;
+    // Auto mode safety net: already at the lowest resolution and still slow -> shadows off, crowd stops idling
+    if (fps < 30 && pr <= this.prMin + 0.001 && settings.gfx === 'auto' && this.renderer.shadowMap.enabled) {
+      this.renderer.shadowMap.enabled = false;
+      this.scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); });
+      this.lite = true; this.prMin = 0.3; document.body.classList.add('lite');
+      return;
+    }
+    if (fps < 38 && pr > this.prMin) {
+      if (this.fpsGood > 0) this.prCeil = pr * 0.98; // just went up and it got slow: stay below this
+      pr = Math.max(this.prMin, pr * (fps < 22 ? 0.7 : 0.85)); this.fpsGood = 0;
+    } else if (fps > 54 && pr < Math.min(this.prMax, this.prCeil)) {
+      if (++this.fpsGood >= 2) pr = Math.min(this.prMax, this.prCeil, pr * 1.12);
+    } else this.fpsGood = 0;
+    if (Math.abs(pr - this.pr) > 0.005) { this.pr = pr; this.renderer.setPixelRatio(pr); this.resize(); }
   },
   updateTrail(S) {
     const N = this.trailN, pts = this.trailPts;

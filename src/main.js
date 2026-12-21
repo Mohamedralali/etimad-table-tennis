@@ -15,7 +15,7 @@ function boot() {
   window.addEventListener('keydown', () => Sfx.init(), { once: true });
   let last = performance.now();
   const frame = now => {
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    const dt = Math.min(0.06, Math.max(0, (now - last) / 1000)); last = now;
     try { Game.update(dt); } catch (e) { console.error(e); }
     requestAnimationFrame(frame);
   };

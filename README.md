@@ -10,6 +10,12 @@ A 3D table tennis game in a single HTML file, made for the Etimad booth at IDEX.
 - **World tour**: five rivals to the grand final
 - **Booth challenge**: 3 lives, leaderboard saved on the laptop
 
+## No GitHub? Just open the file
+`index.html` runs on its own: save it, then double-click it to open it in Chrome or Edge. No install and no internet are needed, except for online play.
+
+## Graphics (Citrix and remote desktops)
+Settings → Graphics is on **Auto** by default. With no graphics card (Citrix, remote desktops, virtual machines), Auto switches to **Lite**: shadows off, a lighter crowd, and a lower render resolution that adjusts itself to stay smooth.
+
 ## Controls
 Move the mouse to move the paddle. Flick up as you hit for power, pull back for a drop shot. Hit at the top of the bounce for PERFECT; three perfects charge BOOST. Click or Space to serve, Esc to pause.
 

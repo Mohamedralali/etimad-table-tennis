@@ -26,7 +26,10 @@ const UI = {
     const sv = $('#setVol'); sv.value = settings.volume;
     sv.addEventListener('input', () => { settings.volume = +sv.value; saveSettings(); Sfx.init(); Sfx.setVolume(settings.volume); });
     this.chipSetting('#setCom', 'commentary', v => v, v => { if (v !== 'off') { Sfx.init(); Voice.say('welcome', null, true); } });
-    this.chipSetting('#setQ', 'quality', v => v, () => { $('#setNote').textContent = 'Reload the page to apply the graphics setting.'; });
+    const gfxNames = { high: 'High', fast: 'Fast', lite: 'Lite' };
+    const gfxNote = () => { $('#setNote').textContent = 'Running: ' + gfxNames[View.gfx] + ' graphics' + (View.softGPU ? (View.gfx === 'lite' ? ' (no graphics card found on this computer)' : '. No graphics card found: Lite is recommended') : '') + '.'; };
+    gfxNote();
+    this.chipSetting('#setQ', 'gfx', v => v, () => { $('#setNote').textContent = 'Reload the page (F5) to apply the graphics setting.'; });
     this.chipSetting('#setShake', 'shake', v => v === '1', null);
     this.chipSetting('#setMark', 'markers', v => v === '1', null);
     // online
